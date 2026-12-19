@@ -66,19 +66,19 @@ import kotlinx.coroutines.withContext
 
 /** Colour and name of each kind of word you can mark. */
 private val ROLES = listOf(
-    SmsParser.AMOUNT to ("Amount" to Color(0xFF16A34A)),
-    SmsParser.MERCHANT to ("Shop / person" to Color(0xFF2563EB)),
-    SmsParser.BALANCE to ("Balance" to Color(0xFF9333EA)),
-    SmsParser.VARIES to ("Changes each time" to Color(0xFFF97316)),
+    SmsParser.AMOUNT to ("المبلغ" to Color(0xFF16A34A)),
+    SmsParser.MERCHANT to ("المحل / الشخص" to Color(0xFF2563EB)),
+    SmsParser.BALANCE to ("الرصيد" to Color(0xFF9333EA)),
+    SmsParser.VARIES to ("بتتغير كل مرة" to Color(0xFFF97316)),
 )
 
 private fun roleColor(r: Char?): Color? = ROLES.firstOrNull { it.first == r }?.second?.second
 
 private val KINDS = listOf(
-    TxnKind.EXPENSE to "Spending",
-    TxnKind.INCOME to "Money in",
-    TxnKind.TRANSFER to "Move between my accounts",
-    SmsProcessor.BALANCE to "Only tells the balance",
+    TxnKind.EXPENSE to "مصروف",
+    TxnKind.INCOME to "فلوس داخلة",
+    TxnKind.TRANSFER to "تحويل بين حساباتي",
+    SmsProcessor.BALANCE to "بتقول الرصيد بس",
 )
 
 /** The bank messages you taught, and a button to teach another. */
@@ -91,13 +91,13 @@ fun SmsRulesScreen(dao: MoneyDao, onTeach: () -> Unit, onBack: () -> Unit) {
     var deleting by remember { mutableStateOf<SmsTemplate?>(null) }
 
     Column(Modifier.fillMaxSize()) {
-        BackBar("Bank SMS", onBack)
+        BackBar("رسايل البنك", onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                "Show the app one message of each kind your bank sends (a purchase, money in, a transfer). It reads every later message of that kind by itself. Messages from other senders are never read, and codes (OTP) are always ignored.",
+                "الأهلي وCIB والأهلي الكويتي بيتقروا لوحدهم. لأي بنك تاني، وري البرنامج رسالة من كل نوع (شراء، فلوس داخلة، تحويل) وهيقرا اللي زيها بعد كده. أكواد التأكيد دايماً بيتجاهلها.",
                 fontSize = 13.sp, color = C.grey,
             )
-            Button(onClick = onTeach, modifier = Modifier.fillMaxWidth()) { Text("+ Teach a new message") }
+            Button(onClick = onTeach, modifier = Modifier.fillMaxWidth()) { Text("+ علّم رسالة جديدة") }
             if (templates.isNotEmpty()) Card {
                 templates.forEachIndexed { i, t ->
                     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -109,7 +109,7 @@ fun SmsRulesScreen(dao: MoneyDao, onTeach: () -> Unit, onBack: () -> Unit) {
                             Text("${t.sender} · $kind · $acc$to", fontSize = 12.sp, color = C.grey)
                             Text(t.sample, fontSize = 11.sp, color = C.grey, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
-                        IconButton(onClick = { deleting = t }) { Icon(Icons.Filled.Delete, contentDescription = "Remove", tint = C.owed) }
+                        IconButton(onClick = { deleting = t }) { Icon(Icons.Filled.Delete, contentDescription = "شيل", tint = C.owed) }
                     }
                     if (i < templates.lastIndex) HorizontalDivider(color = C.line)
                 }
@@ -119,10 +119,10 @@ fun SmsRulesScreen(dao: MoneyDao, onTeach: () -> Unit, onBack: () -> Unit) {
     deleting?.let { t ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Forget this message?") },
-            text = { Text("Messages like it will no longer be read.") },
-            confirmButton = { TextButton(onClick = { scope.launch { dao.deleteTemplate(t) }; deleting = null }) { Text("Forget", color = C.owed) } },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
+            title = { Text("تنسى الرسالة دي؟") },
+            text = { Text("الرسايل اللي زيها مش هتتقري تاني.") },
+            confirmButton = { TextButton(onClick = { scope.launch { dao.deleteTemplate(t) }; deleting = null }) { Text("انسى", color = C.owed) } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("إلغاء") } },
         )
     }
 }
@@ -178,21 +178,21 @@ fun TeachSmsScreen(dao: MoneyDao, fromTxnId: Long, onDone: () -> Unit) {
     LaunchedEffect(accounts) { if (accountId == 0L && accounts.isNotEmpty()) accountId = accounts.first().id }
 
     Column(Modifier.fillMaxSize().imePadding()) {
-        BackBar("Teach a bank message") { if (picked && fromTxnId == 0L) { picked = false; marks.clear() } else onDone() }
+        BackBar("علّم رسالة بنك") { if (picked && fromTxnId == 0L) { picked = false; marks.clear() } else onDone() }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (!picked) {
                 // Step 1: choose an example message.
-                StepTitle("1", "Pick one message from your bank")
+                StepTitle("1", "اختار رسالة من البنك")
                 if (!pasteMode && !hasPerm) {
-                    Text("Allow SMS so the app can show your messages here. They stay on your phone.", fontSize = 13.sp, color = C.grey)
-                    Button(onClick = { perms.launch(arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS)) }) { Text("Allow SMS") }
+                    Text("اسمح بالرسايل عشان البرنامج يعرضها هنا. بتفضل على موبايلك.", fontSize = 13.sp, color = C.grey)
+                    Button(onClick = { perms.launch(arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS)) }) { Text("اسمح بالرسايل") }
                 }
                 if (!pasteMode && hasPerm) {
                     val list = inbox
                     when {
-                        list == null -> Text("Loading your messages…", color = C.grey)
+                        list == null -> Text("بجيب رسايلك…", color = C.grey)
                         pickSender == null -> {
-                            Text("Who is your bank? Tap its name.", fontSize = 13.sp, color = C.grey)
+                            Text("البنك بتاعك مين؟ دوس على اسمه.", fontSize = 13.sp, color = C.grey)
                             val senders = list.groupBy { it.sender }.entries.sortedByDescending { it.value.size }
                             Card {
                                 senders.take(40).forEachIndexed { i, (s, msgs) ->
@@ -205,8 +205,8 @@ fun TeachSmsScreen(dao: MoneyDao, fromTxnId: Long, onDone: () -> Unit) {
                             }
                         }
                         else -> {
-                            Text("Tap one message that shows money moving (a purchase, money in, a transfer).", fontSize = 13.sp, color = C.grey)
-                            TextButton(onClick = { pickSender = null }) { Text("‹ Other sender") }
+                            Text("دوس على رسالة فيها فلوس اتحركت (شراء، فلوس داخلة، تحويل).", fontSize = 13.sp, color = C.grey)
+                            TextButton(onClick = { pickSender = null }) { Text("‹ مرسل تاني") }
                             Card {
                                 val msgs = list.filter { it.sender == pickSender }.take(30)
                                 msgs.forEachIndexed { i, m ->
@@ -223,22 +223,22 @@ fun TeachSmsScreen(dao: MoneyDao, fromTxnId: Long, onDone: () -> Unit) {
                     }
                 }
                 if (pasteMode) {
-                    OutlinedTextField(sender, { sender = it }, label = { Text("Sender name, exactly as on your SMS") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(sample, { sample = it }, label = { Text("Paste the message") }, modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp))
-                    Button(enabled = sender.isNotBlank() && sample.isNotBlank() && !SmsParser.isOtp(sample), onClick = { picked = true; marks.clear() }) { Text("Next") }
-                    if (SmsParser.isOtp(sample)) Text("This looks like a code (OTP). Codes are never read.", fontSize = 12.sp, color = C.owed)
+                    OutlinedTextField(sender, { sender = it }, label = { Text("اسم المرسل زي ما هو في الرسالة") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(sample, { sample = it }, label = { Text("الزق الرسالة") }, modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp))
+                    Button(enabled = sender.isNotBlank() && sample.isNotBlank() && !SmsParser.isOtp(sample), onClick = { picked = true; marks.clear() }) { Text("التالي") }
+                    if (SmsParser.isOtp(sample)) Text("دي شكلها كود تأكيد، والأكواد مش بتتقري.", fontSize = 12.sp, color = C.owed)
                 }
-                TextButton(onClick = { pasteMode = !pasteMode }) { Text(if (pasteMode) "Pick from my messages instead" else "Or paste a message instead") }
+                TextButton(onClick = { pasteMode = !pasteMode }) { Text(if (pasteMode) "اختار من رسايلي" else "أو الزق رسالة") }
             } else {
                 val words = remember(sample) { SmsParser.words(sample) }
                 // Step 2: tap the words.
-                StepTitle("2", "Tap the words")
-                Text("Choose a colour, then tap the words. Amount is needed. Mark a shop or person name if there is one, and the balance if the message shows it. Mark words that change each time (like a name or place) as \"Changes each time\". Dates, times and numbers are handled for you.", fontSize = 13.sp, color = C.grey)
+                StepTitle("2", "دوس على الكلمات")
+                Text("اختار لون وبعدين دوس على الكلمات. المبلغ لازم. علّم اسم المحل أو الشخص لو موجود، والرصيد لو مكتوب. والكلمات اللي بتتغير كل مرة (زي اسم أو مكان) علّمها \"بتتغير كل مرة\". التواريخ والأرقام البرنامج بيتعامل معاها.", fontSize = 13.sp, color = C.grey)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     ROLES.forEach { (r, info) ->
                         FilterChip(selected = role == r, onClick = { role = r }, label = { Text(info.first, color = if (role == r) info.second else C.text) })
                     }
-                    FilterChip(selected = role == ' ', onClick = { role = ' ' }, label = { Text("Erase") })
+                    FilterChip(selected = role == ' ', onClick = { role = ' ' }, label = { Text("امسح") })
                 }
                 FlowRow(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White).padding(10.dp),
@@ -267,27 +267,27 @@ fun TeachSmsScreen(dao: MoneyDao, fromTxnId: Long, onDone: () -> Unit) {
                 }
 
                 // Step 3: what it means.
-                StepTitle("3", "What does this message mean?")
+                StepTitle("3", "الرسالة دي معناها إيه؟")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     KINDS.forEach { (k, label) -> FilterChip(selected = kind == k, onClick = { kind = k; matchedOthers = -1 }, label = { Text(label) }) }
                 }
-                Label(if (kind == TxnKind.TRANSFER) "From account" else if (kind == TxnKind.INCOME) "Into account" else "Account")
+                Label(if (kind == TxnKind.TRANSFER) "من حساب" else if (kind == TxnKind.INCOME) "على حساب" else "الحساب")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     accounts.forEach { a -> FilterChip(selected = accountId == a.id, onClick = { accountId = a.id }, label = { Text(a.name) }) }
                 }
-                if (accounts.isEmpty()) Text("Add an account first (Accounts tab).", color = C.owed, fontSize = 13.sp)
+                if (accounts.isEmpty()) Text("ضيف حساب الأول (من الحسابات).", color = C.owed, fontSize = 13.sp)
                 if (kind == TxnKind.TRANSFER) {
-                    Label("To account")
+                    Label("إلى حساب")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         accounts.filter { it.id != accountId }.forEach { a -> FilterChip(selected = toAccountId == a.id, onClick = { toAccountId = a.id }, label = { Text(a.name) }) }
                     }
                 }
                 if (kind == TxnKind.EXPENSE && marks.values.none { it == SmsParser.MERCHANT }) {
-                    Label("Category (when the message names no shop)")
-                    FilterChip(selected = categoryId == 0L, onClick = { categoryId = 0L }, label = { Text("Ask me each time") })
+                    Label("النوع (لما الرسالة مفيهاش محل)")
+                    FilterChip(selected = categoryId == 0L, onClick = { categoryId = 0L }, label = { Text("اسألني كل مرة") })
                     CategoryPicker(cats, categoryId) { categoryId = it }
                 }
-                OutlinedTextField(name, { name = it }, label = { Text("Name for this message (optional), e.g. Card purchase") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(name, { name = it }, label = { Text("اسم للرسالة (اختياري)، مثلاً: شراء بالكارت") }, singleLine = true, modifier = Modifier.fillMaxWidth())
 
                 // Check what the app reads.
                 val needsAmount = kind != SmsProcessor.BALANCE
@@ -302,18 +302,18 @@ fun TeachSmsScreen(dao: MoneyDao, fromTxnId: Long, onDone: () -> Unit) {
                 )
                 val reading = if (hasAmount || hasBalance) SmsParser.readWith(template, sample) else null
                 Card {
-                    SectionTitle("The app reads")
-                    if (reading == null) Text(if (needsAmount) "Tap the amount first." else "Tap the balance first.", fontSize = 13.sp, color = C.owed)
+                    SectionTitle("البرنامج بيقرا")
+                    if (reading == null) Text(if (needsAmount) "دوس على المبلغ الأول." else "دوس على الرصيد الأول.", fontSize = 13.sp, color = C.owed)
                     else {
-                        reading.amount?.let { Text("Amount: ${egp(it)}", fontSize = 14.sp, color = C.text) }
-                        reading.merchant?.let { Text("Shop / person: $it", fontSize = 14.sp, color = C.text) }
-                        reading.balance?.let { Text("Balance: ${egp(it)}", fontSize = 14.sp, color = C.text) }
+                        reading.amount?.let { Text("المبلغ: ${egp(it)}", fontSize = 14.sp, color = C.text) }
+                        reading.merchant?.let { Text("المحل / الشخص: $it", fontSize = 14.sp, color = C.text) }
+                        reading.balance?.let { Text("الرصيد: ${egp(it)}", fontSize = 14.sp, color = C.text) }
                     }
-                    if (matchedOthers >= 0) Text("It also reads $matchedOthers of your other recent messages from $sender.", fontSize = 12.sp, color = C.grey, modifier = Modifier.padding(top = 4.dp))
+                    if (matchedOthers >= 0) Text("وكمان بيقرا $matchedOthers من رسايلك التانية من $sender.", fontSize = 12.sp, color = C.grey, modifier = Modifier.padding(top = 4.dp))
                     if (reading != null && hasPerm && inbox != null) TextButton(onClick = {
                         val others = inbox.orEmpty().filter { SmsParser.normSender(it.sender) == SmsParser.normSender(sender) && it.body != sample }
                         matchedOthers = others.count { SmsParser.readWith(template, it.body) != null }
-                    }) { Text("Test on my other messages") }
+                    }) { Text("جرّبها على رسايلي التانية") }
                 }
                 val ok = reading != null && accountId != 0L && (!needsAmount || hasAmount) && (kind != TxnKind.TRANSFER || toAccountId != 0L)
                 Button(enabled = ok, modifier = Modifier.fillMaxWidth(), onClick = {
@@ -330,8 +330,8 @@ fun TeachSmsScreen(dao: MoneyDao, fromTxnId: Long, onDone: () -> Unit) {
                         }
                         onDone()
                     }
-                }) { Text("Save") }
-                OutlinedButton(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+                }) { Text("حفظ") }
+                OutlinedButton(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text("إلغاء") }
             }
         }
     }
@@ -351,7 +351,7 @@ private fun Label(text: String) = Text(text, fontSize = 13.sp, fontWeight = Font
 @Composable
 fun BackBar(title: String, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع") }
         Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = C.text)
     }
 }

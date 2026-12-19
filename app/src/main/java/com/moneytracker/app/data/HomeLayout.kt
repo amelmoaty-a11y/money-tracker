@@ -14,10 +14,10 @@ object HomeLayout {
     const val HIDDEN = "H"
 
     val NAMES = mapOf(
-        SPENT to "Spent today",
-        BALANCES to "Balances",
-        CATEGORIES to "Top categories",
-        RECENT to "Recent",
+        SPENT to "صرفت النهارده",
+        BALANCES to "الأرصدة",
+        CATEGORIES to "أكتر الأنواع",
+        RECENT to "آخر العمليات",
     )
 
     data class Section(val key: String, val size: String)

@@ -60,14 +60,14 @@ import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
-/** Categorical colours, fixed order (validated set). Anything past 7 folds into grey "Other". */
+/** Categorical colours, fixed order (validated set). Anything past 7 folds into grey "أخرى". */
 private val SERIES = listOf(
     Color(0xFF257DE0), Color(0xFFF47230), Color(0xFF00B894), Color(0xFFF2A600),
     Color(0xFFEE7FAC), Color(0xFF008A17), Color(0xFF6A4CE2),
 )
 private val FOLD = Color(0xFF9CA3AF)
 private val BAR = Color(0xFF257DE0)
-private val FMT = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
+private val FMT = DateTimeFormatter.ofPattern("d MMM yyyy", Locale("ar", "EG"))
 
 private data class Slice(val key: Long?, val name: String, val amount: Long, val color: Color)
 
@@ -78,18 +78,32 @@ fun InsightsScreen(dao: MoneyDao) {
     val txns by remember { dao.transactions() }.collectAsState(initial = emptyList())
     val cats by remember { dao.allCategories() }.collectAsState(initial = emptyList())
     val budgets by remember { dao.budgets() }.collectAsState(initial = emptyList())
-    var period by remember { mutableIntStateOf(0) } // 0 this pay month, 1 last, 2 last 3
+    var period by remember { mutableIntStateOf(0) } // 0 this pay month, 1 last, 2 last 3, 3 this year, 4 last year, 5 all, 6 your own dates
+    var customFrom by remember { androidx.compose.runtime.mutableStateOf<java.time.LocalDate?>(null) }
+    var customTo by remember { androidx.compose.runtime.mutableStateOf<java.time.LocalDate?>(null) }
+    var picking by remember { androidx.compose.runtime.mutableStateOf(false) }
     val payday = Settings.payday(context)
 
     val current = BudgetMath.payMonth(payday)
+    val today = java.time.LocalDate.now()
+    val firstDay = txns.minOfOrNull { it.time }?.let { localDate(it) } ?: today
     val range: PayMonth = when (period) {
         0 -> current
         1 -> BudgetMath.payMonth(payday, current.start.minusDays(1))
-        else -> PayMonth(BudgetMath.payMonth(payday, current.start.minusMonths(2)).start, current.end)
+        2 -> PayMonth(BudgetMath.payMonth(payday, current.start.minusMonths(2)).start, current.end)
+        3 -> PayMonth(today.withDayOfYear(1), today)
+        4 -> PayMonth(today.minusYears(1).withDayOfYear(1), today.withDayOfYear(1).minusDays(1))
+        5 -> PayMonth(firstDay, today)
+        else -> PayMonth(customFrom ?: current.start, customTo ?: current.end)
     }
     val prevRange: PayMonth = when (period) {
+        0, 1 -> BudgetMath.payMonth(payday, range.start.minusDays(1))
         2 -> PayMonth(BudgetMath.payMonth(payday, range.start.minusMonths(3)).start, range.start.minusDays(1))
-        else -> BudgetMath.payMonth(payday, range.start.minusDays(1))
+        else -> {
+            // The same number of days just before.
+            val len = ChronoUnit.DAYS.between(range.start, range.end)
+            PayMonth(range.start.minusDays(len + 1), range.start.minusDays(1))
+        }
     }
     val catMap = cats.associateBy { it.id }
     val parents = BudgetMath.parentsOf(cats)
@@ -106,7 +120,7 @@ fun InsightsScreen(dao: MoneyDao) {
     fun colorOf(cid: Long?): Color = ranking.indexOf(cid).let { i ->
         if (i !in SERIES.indices) FOLD else catMap[cid]?.color?.takeIf { it != 0L }?.let { Color(it.toInt()) } ?: SERIES[i]
     }
-    fun nameOf(cid: Long?): String = catMap[cid]?.name ?: "No category"
+    fun nameOf(cid: Long?): String = catMap[cid]?.name ?: "من غير نوع"
 
     val total = inRange.sumOf { it.amount }
     val byCat = inRange.groupBy { it.categoryId }.mapValues { (_, l) -> l.sumOf { it.amount } }
@@ -114,41 +128,47 @@ fun InsightsScreen(dao: MoneyDao) {
         val main = byCat.entries.filter { colorOf(it.key) != FOLD }.sortedByDescending { it.value }
             .map { Slice(it.key, nameOf(it.key), it.value, colorOf(it.key)) }
         val rest = byCat.entries.filter { colorOf(it.key) == FOLD }.sumOf { it.value }
-        if (rest > 0) main + Slice(-1, "Everything else", rest, FOLD) else main
+        if (rest > 0) main + Slice(-1, "الباقي", rest, FOLD) else main
     }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("This pay month", "Last pay month", "Last 3 months").forEachIndexed { i, label ->
-                    FilterChip(selected = period == i, onClick = { period = i }, label = { Text(label, fontSize = 13.sp) })
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("شهر القبض ده", "شهر القبض اللي فات", "آخر ٣ شهور", "السنة دي", "السنة اللي فاتت", "كل الفترة", "من تاريخ لتاريخ").forEachIndexed { i, label ->
+                    FilterChip(selected = period == i, onClick = { if (i == 6) picking = true else period = i }, label = { Text(label, fontSize = 13.sp) })
                 }
+            }
+            if (picking) {
+                PickRange(
+                    onPicked = { a, b -> customFrom = a; customTo = b; period = 6; picking = false },
+                    onCancel = { picking = false },
+                )
             }
             Text("${range.start.format(FMT)} – ${range.end.format(FMT)}", fontSize = 12.sp, color = C.grey)
         }
         item {
             Card {
-                Text("Spent", fontSize = 13.sp, color = C.grey)
+                Text("المصروف", fontSize = 13.sp, color = C.grey)
                 Text(egp(total), fontSize = 30.sp, fontWeight = FontWeight.Bold, color = C.text)
                 val prevTotal = inPrev.sumOf { it.amount }
                 if (prevTotal > 0) {
                     val ch = (total - prevTotal) * 100 / prevTotal
                     Text(
-                        (if (ch >= 0) "▲ $ch% more" else "▼ ${-ch}% less") + " than the period before (${money(prevTotal)})",
+                        (if (ch >= 0) "▲ أكتر $ch%" else "▼ أقل ${-ch}%") + " من الفترة اللي قبلها (${money(prevTotal)})",
                         fontSize = 13.sp, color = C.grey,
                     )
                 }
             }
         }
         if (total == 0L) {
-            item { Card { Text("No spending in this period yet.", fontSize = 14.sp, color = C.grey, modifier = Modifier.padding(vertical = 8.dp)) } }
+            item { Card { Text("مفيش مصاريف في الفترة دي.", fontSize = 14.sp, color = C.grey, modifier = Modifier.padding(vertical = 8.dp)) } }
         } else {
-            item { Card { SectionTitle("By category"); Donut(slices, total) } }
-            item { Card { SectionTitle("Day by day"); DailyBars(inRange, range) } }
+            item { Card { SectionTitle("حسب النوع"); Donut(slices, total) } }
+            item { Card { SectionTitle("يوم بيوم"); DailyBars(inRange, range) } }
             if (period != 2 && budgets.isNotEmpty()) {
                 item {
                     Card {
-                        SectionTitle("Spent vs budget")
+                        SectionTitle("المصروف قصاد الميزانية")
                         val s = BudgetMath.spent(budgets, txns, range, parents)
                         budgets.forEach { b ->
                             val sp = s[b.id] ?: 0L
@@ -164,7 +184,7 @@ fun InsightsScreen(dao: MoneyDao) {
             }
             item {
                 Card {
-                    SectionTitle("Category stats")
+                    SectionTitle("تفاصيل الأنواع")
                     val prevByCat = inPrev.groupBy { it.categoryId }.mapValues { (_, l) -> l.sumOf { it.amount } }
                     val rows = inRange.groupBy { it.categoryId }.entries.sortedByDescending { e -> e.value.sumOf { it.amount } }
                     rows.forEachIndexed { i, (cid, list) ->
@@ -176,7 +196,7 @@ fun InsightsScreen(dao: MoneyDao) {
                             Column(Modifier.weight(1f)) {
                                 Text(nameOf(cid), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = C.text)
                                 Text(
-                                    "${sum * 100 / total}% · ${list.size} payment${if (list.size == 1) "" else "s"} · avg ${money(sum / list.size)}",
+                                    "${sum * 100 / total}% · ${list.size} مرة · متوسط ${money(sum / list.size)}",
                                     fontSize = 12.sp, color = C.grey,
                                 )
                             }
@@ -198,7 +218,7 @@ fun InsightsScreen(dao: MoneyDao) {
             }
             item {
                 Card {
-                    SectionTitle("Insights")
+                    SectionTitle("التقارير")
                     insights(inRange, inPrev, txns, budgets, range, period == 0, ::nameOf, parents).forEach { line ->
                         Row(Modifier.padding(vertical = 6.dp)) {
                             Text("•  ", fontSize = 14.sp, color = C.teal, fontWeight = FontWeight.Bold)
@@ -219,7 +239,7 @@ private fun Donut(slices: List<Slice>, total: Long) {
     val focus = slices.firstOrNull { it.key == picked }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(150.dp).semantics { contentDescription = "Pie chart of spending by category" }) {
+            Canvas(Modifier.size(150.dp).semantics { contentDescription = "رسم المصاريف حسب النوع" }) {
                 val stroke = size.minDimension * 0.18f
                 val r = size.minDimension / 2 - stroke / 2
                 var start = -90f
@@ -235,7 +255,7 @@ private fun Donut(slices: List<Slice>, total: Long) {
                 }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(focus?.let { "${it.amount * 100 / total}%" } ?: "Total", fontSize = 12.sp, color = C.grey)
+                Text(focus?.let { "${it.amount * 100 / total}%" } ?: "الإجمالي", fontSize = 12.sp, color = C.grey)
                 Text(money(focus?.amount ?: total), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = C.text)
             }
         }
@@ -254,7 +274,7 @@ private fun Donut(slices: List<Slice>, total: Long) {
             }
         }
     }
-    Text("Tap a category to highlight it.", fontSize = 11.sp, color = C.grey, modifier = Modifier.padding(top = 6.dp))
+    Text("دوس على نوع عشان يبان.", fontSize = 11.sp, color = C.grey, modifier = Modifier.padding(top = 6.dp))
 }
 
 /** One bar per day, with a dashed line at the daily average. Tap a bar to see its amount. */
@@ -271,12 +291,12 @@ private fun DailyBars(txns: List<Txn>, range: PayMonth) {
     val max = (perDay.maxOrNull() ?: 0L).coerceAtLeast(1L)
     val avg = perDay.sum() / days
     var sel by remember(range.start, days) { mutableIntStateOf(-1) }
-    val label = if (sel in 0 until days) "${range.start.plusDays(sel.toLong()).format(FMT)}: ${egp(perDay[sel])}" else "Daily average ${egp(avg)}"
+    val label = if (sel in 0 until days) "${range.start.plusDays(sel.toLong()).format(FMT)}: ${egp(perDay[sel])}" else "المتوسط في اليوم ${egp(avg)}"
     Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = C.text, modifier = Modifier.padding(bottom = 6.dp))
     Row {
         Canvas(
             Modifier.weight(1f).height(120.dp)
-                .semantics { contentDescription = "Daily spending bars" }
+                .semantics { contentDescription = "أعمدة المصروف اليومي" }
                 .pointerInput(days) {
                     detectTapGestures { p -> val i = (p.x / (size.width.toFloat() / days)).toInt(); sel = if (sel == i) -1 else i }
                 },
@@ -323,33 +343,33 @@ private fun insights(
         val daysTotal = ChronoUnit.DAYS.between(range.start, range.end).toInt() + 1
         val projected = total / daysSoFar * daysTotal
         val budgeted = budgets.sumOf { it.amount }
-        out += "At this pace you'll spend about ${egp(projected)} by payday" +
-            (if (budgeted > 0) " (budgets: ${money(budgeted)})." else ".")
+        out += "بالمعدل ده هتصرف حوالي ${egp(projected)} لحد يوم القبض" +
+            (if (budgeted > 0) " (الميزانية: ${money(budgeted)})." else ".")
         val left = daysTotal - daysSoFar
         val spentPer = BudgetMath.spent(budgets, all, range, parents)
         budgets.filter { it.amount > 0 && (spentPer[it.id] ?: 0) * 100 / it.amount >= 80 }.forEach { b ->
-            out += "${b.name} is ${(spentPer[b.id] ?: 0) * 100 / b.amount}% used with $left day${if (left == 1) "" else "s"} left."
+            out += "${b.name} اتصرف منها ${(spentPer[b.id] ?: 0) * 100 / b.amount}% وفاضل $left يوم."
         }
     }
     val income = BudgetMath.income(all, range)
-    if (income > 0) out += "You've spent ${total * 100 / income}% of this period's income (${money(income)})."
+    if (income > 0) out += "صرفت ${total * 100 / income}% من دخل الفترة دي (${money(income)})."
 
     spend.groupBy { it.categoryId }.maxByOrNull { e -> e.value.sumOf { it.amount } }?.let { (cid, l) ->
-        out += "Most went to ${nameOf(cid)}: ${money(l.sumOf { it.amount })} (${l.sumOf { it.amount } * 100 / total}%)."
+        out += "أكتر حاجة راحت على ${nameOf(cid)}: ${money(l.sumOf { it.amount })} (${l.sumOf { it.amount } * 100 / total}%)."
     }
     spend.filter { !(it.merchant ?: it.note).isNullOrBlank() }
         .groupBy { (it.merchant ?: it.note).trim().uppercase() }
         .maxByOrNull { e -> e.value.sumOf { it.amount } }
         ?.let { (_, l) ->
             val n = (l.first().merchant ?: l.first().note).trim()
-            out += "Top shop: $n, ${l.size} time${if (l.size == 1) "" else "s"}, ${money(l.sumOf { it.amount })} in total."
+            out += "أكتر محل: $n، ${l.size} مرة، ${money(l.sumOf { it.amount })} في المجموع."
         }
     spend.maxByOrNull { it.amount }?.let { t ->
         val what = listOfNotNull(t.merchant, t.note.ifBlank { null }).firstOrNull() ?: nameOf(t.categoryId)
-        out += "Biggest single spending: ${egp(t.amount)} on $what (${localDate(t.time).format(FMT)})."
+        out += "أكبر مصروف: ${egp(t.amount)} على $what (${localDate(t.time).format(FMT)})."
     }
     val fees = spend.filter { nameOf(it.categoryId) == "رسوم بنك" }.sumOf { it.amount }
-    if (fees > 0) out += "Bank fees: ${egp(fees)}."
+    if (fees > 0) out += "رسوم البنك: ${egp(fees)}."
     spend.groupBy { localDate(it.time).dayOfWeek }.maxByOrNull { e -> e.value.sumOf { it.amount } }?.let { (d, _) ->
         out += "You spend most on ${d.getDisplayName(TextStyle.FULL, Locale.ENGLISH)}s."
     }
@@ -359,7 +379,36 @@ private fun insights(
         spend.groupBy { it.categoryId }.mapValues { (_, l) -> l.sumOf { it.amount } }
             .map { (cid, s) -> cid to (s - (prevCat[cid] ?: 0L)) }
             .maxByOrNull { it.second }?.takeIf { it.second > 0 }
-            ?.let { (cid, d) -> out += "Biggest increase: ${nameOf(cid)}, up ${money(d)} from the period before." }
+            ?.let { (cid, d) -> out += "أكبر زيادة: ${nameOf(cid)}، زاد ${money(d)} عن الفترة اللي قبلها." }
     }
     return out
+}
+
+
+/** Pick any period: a start day and an end day. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun PickRange(onPicked: (java.time.LocalDate, java.time.LocalDate) -> Unit, onCancel: () -> Unit) {
+    val state = androidx.compose.material3.rememberDateRangePickerState()
+    fun day(ms: Long) = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneOffset.UTC).toLocalDate()
+    androidx.compose.material3.DatePickerDialog(
+        onDismissRequest = onCancel,
+        confirmButton = {
+            androidx.compose.material3.TextButton(
+                enabled = state.selectedStartDateMillis != null,
+                onClick = {
+                    val a = day(state.selectedStartDateMillis!!)
+                    val b = state.selectedEndDateMillis?.let { day(it) } ?: a
+                    onPicked(a, b)
+                },
+            ) { Text("تمام") }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onCancel) { Text("إلغاء") } },
+    ) {
+        androidx.compose.material3.DateRangePicker(
+            state = state,
+            modifier = Modifier.height(500.dp),
+            title = { Text("اختار من يوم لـ يوم", modifier = Modifier.padding(16.dp)) },
+        )
+    }
 }

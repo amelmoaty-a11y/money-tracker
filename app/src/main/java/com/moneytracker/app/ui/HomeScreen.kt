@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +55,15 @@ fun HomeScreen(
     onTeachSms: () -> Unit = {},
 ) {
     val templates by remember { dao.templates() }.collectAsState(initial = null)
+    // Progress of reading old bank messages (first start only).
+    var importing by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) {
+            val h = com.moneytracker.app.sms.HistoryImport
+            importing = if (h.running) "خلصت ${h.done} من ${h.total} رسالة… سيب البرنامج مفتوح لحد ما يخلص." else null
+            kotlinx.coroutines.delay(1000)
+        }
+    }
     val toCheck by remember { dao.toCheck() }.collectAsState(initial = emptyList())
     val budgets by remember { dao.budgets() }.collectAsState(initial = emptyList())
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -83,13 +93,13 @@ fun HomeScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(todayHeader(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = C.grey)
-                    Text("Money Tracker", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = C.text)
+                    Text("مصاريفي", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = C.text)
                 }
                 Box(
                     Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).clickable(onClick = onSettings),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(painterResource(R.drawable.ic_sliders), contentDescription = "Settings", tint = C.text, modifier = Modifier.size(22.dp))
+                    Icon(painterResource(R.drawable.ic_sliders), contentDescription = "الإعدادات", tint = C.text, modifier = Modifier.size(22.dp))
                 }
             }
         }
@@ -97,8 +107,8 @@ fun HomeScreen(
             item {
                 Banner(
                     badge = toCheck.size.toString(),
-                    title = "${toCheck.size} to check",
-                    text = "Bank messages I wasn't sure about. Tap to review.",
+                    title = "${toCheck.size} محتاجين مراجعة",
+                    text = "رسايل بنك مش متأكد منها. دوس تراجعها.",
                     onClick = onToCheck,
                 )
             }
@@ -108,29 +118,30 @@ fun HomeScreen(
             item {
                 Banner(
                     badge = "≠",
-                    title = "Balance doesn't match the bank",
-                    text = mismatches.joinToString(" · ") { it.name } + ". Tap to fix.",
+                    title = "الرصيد مش مطابق للبنك",
+                    text = mismatches.joinToString(" · ") { it.name } + ". دوس تصلّحه.",
                     onClick = onAccounts,
                 )
             }
         }
         val smsFeature = com.moneytracker.app.data.Settings.smsEnabled(context)
-        if (smsFeature && templates?.isEmpty() == true) {
-            item {
-                Banner(
-                    badge = "✉",
-                    title = "Teach the app your bank SMS",
-                    text = "Show it one message from your bank and it will read the next ones by itself.",
-                    onClick = onTeachSms,
-                )
-            }
-        } else if (smsFeature && templates != null && !smsOn) {
+        if (smsFeature && !smsOn) {
             item {
                 Banner(
                     badge = "!",
-                    title = "Turn on bank SMS reading",
-                    text = "Tap here and allow SMS and notifications. Only the senders you taught are read; OTP codes are ignored.",
+                    title = "شغّل قراءة رسايل البنك",
+                    text = "دوس هنا واسمح بالرسايل والإشعارات. هيقرا رسايل الأهلي وCIB والأهلي الكويتي لوحده، والقديمة كمان. أكواد التأكيد بيتجاهلها.",
                     onClick = onEnableSms,
+                )
+            }
+        }
+        if (importing != null) {
+            item {
+                Banner(
+                    badge = "⏳",
+                    title = "بقرا رسايل البنوك القديمة",
+                    text = importing!!,
+                    onClick = {},
                 )
             }
         }
@@ -145,8 +156,8 @@ fun HomeScreen(
                     }
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text("Set your starting balances", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = C.amberText)
-                        Text("Tap here, then tap each account and type what it has today.", fontSize = 13.sp, color = C.amberText)
+                        Text("حدد أرصدة البداية", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = C.amberText)
+                        Text("دوس هنا وبعدين دوس على كل حساب واكتب فيه كام النهارده.", fontSize = 13.sp, color = C.amberText)
                     }
                 }
             }
@@ -159,7 +170,7 @@ fun HomeScreen(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(C.dark).padding(if (small) 14.dp else 18.dp),
                         verticalArrangement = Arrangement.spacedBy(if (small) 6.dp else 10.dp),
                     ) {
-                        Text("Spent today", fontSize = 13.sp, color = Color(0xFFCBD5E1))
+                        Text("صرفت النهارده", fontSize = 13.sp, color = Color(0xFFCBD5E1))
                         Text(
                             egp(spentToday), fontSize = if (small) 28.sp else 40.sp, lineHeight = if (small) 32.sp else 44.sp,
                             fontWeight = FontWeight.Bold, color = Color.White,
@@ -167,16 +178,16 @@ fun HomeScreen(
                         if (budgeted > 0 && !small) {
                             BudgetBar(budgetSpent, budgeted, track = C.darkBar)
                             Row {
-                                Text("Budgets: ${money(budgetSpent)} of ${money(budgeted)}", fontSize = 13.sp, color = Color(0xFFE2E8F0), modifier = Modifier.weight(1f))
+                                Text("الميزانية: ${money(budgetSpent)} من ${money(budgeted)}", fontSize = 13.sp, color = Color(0xFFE2E8F0), modifier = Modifier.weight(1f))
                                 Text("${budgetSpent * 100 / budgeted}%", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFE2E8F0))
                             }
                         }
-                        Text((if (payday > 0) "This pay month: " else "This month so far: ") + egp(spentMonth), fontSize = 13.sp, color = Color(0xFFE2E8F0))
+                        Text((if (payday > 0) "شهر القبض ده: " else "الشهر ده لحد دلوقتي: ") + egp(spentMonth), fontSize = 13.sp, color = Color(0xFFE2E8F0))
                     }
                 }
                 HomeLayout.BALANCES -> item(key = sec.key) {
                     Card {
-                        SectionTitle("Balances")
+                        SectionTitle("الأرصدة")
                         accounts.forEachIndexed { i, a ->
                             val b = bal[a.id] ?: 0
                             val isCard = a.kind == AccountKind.CARD
@@ -192,10 +203,10 @@ fun HomeScreen(
                                 }
                                 Column(Modifier.weight(1f)) {
                                     Text(a.name, fontSize = if (small) 13.sp else 14.sp, color = C.text)
-                                    if (mismatch) Text("Bank says ${money(bank!!)} · tap to fix", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = C.owed)
+                                    if (mismatch) Text("البنك بيقول ${money(bank!!)} · دوس تصلّح", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = C.owed)
                                 }
                                 Text(
-                                    if (isCard) "Owed " + money(-b) else money(b),
+                                    if (isCard) "عليك " + money(-b) else money(b),
                                     fontSize = if (small) 13.sp else 14.sp, fontWeight = FontWeight.SemiBold,
                                     color = if (isCard && b < 0) C.owed else C.text,
                                 )
@@ -212,8 +223,8 @@ fun HomeScreen(
                         .entries.sortedByDescending { it.value }
                         .take(if (small) 3 else 6)
                     Card {
-                        SectionTitle(if (payday > 0) "Top categories this pay month" else "Top categories this month")
-                        if (top.isEmpty()) Text("No spending yet.", fontSize = 14.sp, color = C.grey, modifier = Modifier.padding(vertical = 6.dp))
+                        SectionTitle(if (payday > 0) "أكتر الأنواع في شهر القبض ده" else "أكتر الأنواع الشهر ده")
+                        if (top.isEmpty()) Text("مفيش مصاريف لسه.", fontSize = 14.sp, color = C.grey, modifier = Modifier.padding(vertical = 6.dp))
                         val max = top.maxOfOrNull { it.value } ?: 1L
                         top.forEach { (cid, sum) ->
                             val c = catMap[cid]
@@ -222,7 +233,7 @@ fun HomeScreen(
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
                                     Row {
-                                        Text(c?.name ?: "No category", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = C.text, modifier = Modifier.weight(1f))
+                                        Text(c?.name ?: "من غير نوع", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = C.text, modifier = Modifier.weight(1f))
                                         Text(money(sum), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = C.text)
                                     }
                                     if (!small) {
@@ -241,11 +252,11 @@ fun HomeScreen(
                     val recent = txns.take(n)
                     Card {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Recent", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = C.text, modifier = Modifier.weight(1f))
-                            if (txns.size > n) Text("See all", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = C.teal, modifier = Modifier.clickable(onClick = onActivity).padding(8.dp))
+                            Text("آخر العمليات", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = C.text, modifier = Modifier.weight(1f))
+                            if (txns.size > n) Text("الكل", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = C.teal, modifier = Modifier.clickable(onClick = onActivity).padding(8.dp))
                         }
                         if (recent.isEmpty()) {
-                            Text("Nothing yet. Tap + below to add your first spending.", fontSize = 14.sp, color = C.grey, modifier = Modifier.padding(vertical = 8.dp))
+                            Text("مفيش حاجة لسه. دوس على المايك تحت وسجّل أول مصروف.", fontSize = 14.sp, color = C.grey, modifier = Modifier.padding(vertical = 8.dp))
                         }
                         recent.forEachIndexed { i, t ->
                             TxnRow(t, accMap, catMap, showDivider = i < recent.lastIndex) { onOpenTxn(t.id) }

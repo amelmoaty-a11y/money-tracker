@@ -155,11 +155,11 @@ fun EditTxnScreen(dao: MoneyDao, id: Long, onTeach: (Long) -> Unit = {}, onDone:
                         merchant = if (voice != null && kind == TxnKind.EXPENSE) note.trim().ifBlank { null } else null,
                         budgetId = if (kind == TxnKind.EXPENSE && budgetId != 0L) budgetId else null,
                     )
-                    // Warn before going over a budget (asked once; "Save anyway" skips this).
+                    // Warn before going over a budget (asked once; "احفظ برضه" skips this).
                     if (!force && com.moneytracker.app.data.Settings.budgetsEnabled(context)) {
                         val month = BudgetMath.payMonth(Settings.payday(context))
                         val w = BudgetMath.warning(t, existing, budgets, allTxns, month, BudgetMath.parentsOf(cats))
-                        if (w != null && w.contains("over budget")) { overWarning = w; return@launch }
+                        if (w != null && w.contains("هتعدّي الميزانية")) { overWarning = w; return@launch }
                     }
                     val old = existing
                     if (old == null) {
@@ -170,7 +170,7 @@ fun EditTxnScreen(dao: MoneyDao, id: Long, onTeach: (Long) -> Unit = {}, onDone:
                             com.moneytracker.app.sms.SmsNotify.show(context, listOf(com.moneytracker.app.sms.Outcome(duplicate = it)))
                         }
                     } else {
-                        // Saving a checked item clears it from "To check".
+                        // Saving a checked item clears it from "محتاج مراجعة".
                         dao.updateTxn(t.copy(merchant = old.merchant, smsRef = old.smsRef, smsAmount = old.smsAmount, smsText = old.smsText, review = null, dupOf = old.dupOf?.let { -kotlin.math.abs(it) }))
                         // Remember the shop's category for next time.
                         val m = old.merchant
@@ -182,19 +182,19 @@ fun EditTxnScreen(dao: MoneyDao, id: Long, onTeach: (Long) -> Unit = {}, onDone:
 
     Column(Modifier.fillMaxSize().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+            IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع") }
             Text(
                 when {
-                    id == 0L -> "Add"
-                    existing?.review != null -> "Check"
-                    isTransfer -> "Change transfer"
-                    isIncome -> "Change income"
-                    else -> "Change spending"
+                    id == 0L -> "إضافة"
+                    existing?.review != null -> "راجع"
+                    isTransfer -> "تعديل تحويل"
+                    isIncome -> "تعديل دخل"
+                    else -> "تعديل مصروف"
                 },
                 fontSize = 20.sp, fontWeight = FontWeight.Bold, color = C.text, modifier = Modifier.weight(1f),
             )
             if (id != 0L) {
-                IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, contentDescription = "Delete", tint = C.owed) }
+                IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, contentDescription = "امسح", tint = C.owed) }
             }
         }
         Column(
@@ -209,29 +209,29 @@ fun EditTxnScreen(dao: MoneyDao, id: Long, onTeach: (Long) -> Unit = {}, onDone:
             }
             existing?.smsText?.let { Text(it, fontSize = 12.sp, color = C.grey) }
             existing?.takeIf { it.smsText != null && it.review != null }?.let { t ->
-                androidx.compose.material3.OutlinedButton(onClick = { onTeach(t.id) }) { Text("Teach this message") }
+                androidx.compose.material3.OutlinedButton(onClick = { onTeach(t.id) }) { Text("علّمني الرسالة دي") }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = kind == TxnKind.EXPENSE, onClick = { kind = TxnKind.EXPENSE }, label = { Text("Spending") })
+                FilterChip(selected = kind == TxnKind.EXPENSE, onClick = { kind = TxnKind.EXPENSE }, label = { Text("مصروف") })
                 FilterChip(selected = isTransfer, onClick = {
-                    // Money that came IN becomes the "To" side of a transfer.
+                    // Money that came IN becomes the "إلى" side of a transfer.
                     if (kind == TxnKind.INCOME) { toAccountId = accountId; accountId = 0L }
                     kind = TxnKind.TRANSFER
-                }, label = { Text("Transfer between my accounts") })
-                if (existing != null) FilterChip(selected = isIncome, onClick = { kind = TxnKind.INCOME }, label = { Text("Income") })
+                }, label = { Text("تحويل بين حساباتي") })
+                if (existing != null) FilterChip(selected = isIncome, onClick = { kind = TxnKind.INCOME }, label = { Text("دخل") })
             }
             OutlinedTextField(
                 value = amount,
                 onValueChange = { v -> amount = v.filter { it.isDigit() || it == '.' } },
-                label = { Text("Amount (${Currency.symbol})") },
+                label = { Text("المبلغ (${Currency.symbol})") },
                 singleLine = true,
                 textStyle = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )
 
-            voice?.takeIf { it.heard.isNotBlank() }?.let { Text("Heard: \"${it.heard}\"", fontSize = 12.sp, color = C.grey) }
-            Label(if (isTransfer) "From" else if (isIncome) "Received into" else "Paid from")
+            voice?.takeIf { it.heard.isNotBlank() }?.let { Text("سمعت: \"${it.heard}\"", fontSize = 12.sp, color = C.grey) }
+            Label(if (isTransfer) "من" else if (isIncome) "دخل على" else "اتدفع من")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 accounts.forEach { a ->
                     FilterChip(selected = accountId == a.id, onClick = { accountId = a.id; if (toAccountId == a.id) toAccountId = 0L }, label = { Text(a.name) })
@@ -239,23 +239,23 @@ fun EditTxnScreen(dao: MoneyDao, id: Long, onTeach: (Long) -> Unit = {}, onDone:
             }
 
             if (isTransfer) {
-                Label("To")
+                Label("إلى")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     accounts.filter { it.id != accountId }.forEach { a ->
                         FilterChip(selected = toAccountId == a.id, onClick = { toAccountId = a.id }, label = { Text(a.name) })
                     }
                 }
-                Text("A transfer moves your own money. It is never counted as spending.", fontSize = 12.sp, color = C.grey)
+                Text("التحويل بينقل فلوسك من حساب لحساب، ومش بيتحسب مصروف.", fontSize = 12.sp, color = C.grey)
             } else if (!isIncome) {
-                Label("Category")
+                Label("النوع")
                 CategoryPicker(cats, categoryId) { categoryId = it }
                 if (budgets.isNotEmpty() && com.moneytracker.app.data.Settings.budgetsEnabled(context)) {
-                    Label("Count against budget")
+                    Label("احسبه على ميزانية")
                     val auto = budgets.firstOrNull { categoryId != 0L && categoryId in it.categories() }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
                             selected = budgetId == 0L, onClick = { budgetId = 0L },
-                            label = { Text(if (auto != null) "Auto (${auto.name})" else "Auto (none)") },
+                            label = { Text(if (auto != null) "تلقائي (${auto.name})" else "تلقائي (مفيش)") },
                         )
                         budgets.forEach { b ->
                             FilterChip(selected = budgetId == b.id, onClick = { budgetId = b.id }, label = { Text(b.name) })
@@ -267,7 +267,7 @@ fun EditTxnScreen(dao: MoneyDao, id: Long, onTeach: (Long) -> Unit = {}, onDone:
             OutlinedTextField(
                 value = note,
                 onValueChange = { note = it },
-                label = { Text(if (isTransfer) "Note (optional), e.g. ATM" else "Shop or note (optional)") },
+                label = { Text(if (isTransfer) "ملاحظة (اختياري)، مثلاً: ATM" else "المحل أو ملاحظة (اختياري)") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -276,7 +276,7 @@ fun EditTxnScreen(dao: MoneyDao, id: Long, onTeach: (Long) -> Unit = {}, onDone:
                 Modifier.fillMaxWidth().clickable { showDate = true }.padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Date", fontSize = 14.sp, color = C.grey, modifier = Modifier.weight(1f))
+                Text("التاريخ", fontSize = 14.sp, color = C.grey, modifier = Modifier.weight(1f))
                 Text(dayLabel(localDate(time)), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = C.teal)
             }
         }
@@ -289,10 +289,10 @@ fun EditTxnScreen(dao: MoneyDao, id: Long, onTeach: (Long) -> Unit = {}, onDone:
         ) {
             Text(
                 when {
-                    canSave -> "Save"
-                    isTransfer -> "Enter amount and pick both accounts"
-                    isIncome -> "Enter amount"
-                    else -> "Enter amount and pick a category"
+                    canSave -> "حفظ"
+                    isTransfer -> "اكتب المبلغ واختار الحسابين"
+                    isIncome -> "اكتب المبلغ"
+                    else -> "اكتب المبلغ واختار النوع"
                 }, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         }
     }
@@ -313,33 +313,33 @@ fun EditTxnScreen(dao: MoneyDao, id: Long, onTeach: (Long) -> Unit = {}, onDone:
                     showDate = false
                 }) { Text("OK") }
             },
-            dismissButton = { TextButton(onClick = { showDate = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { showDate = false }) { Text("إلغاء") } },
         ) { DatePicker(state = state) }
     }
 
     overWarning?.let { w ->
         AlertDialog(
             onDismissRequest = { overWarning = null },
-            title = { Text("Over budget") },
+            title = { Text("هتعدّي الميزانية") },
             text = { Text(w) },
-            confirmButton = { TextButton(onClick = { overWarning = null; save(true) }) { Text("Save anyway") } },
-            dismissButton = { TextButton(onClick = { overWarning = null }) { Text("Cancel") } },
+            confirmButton = { TextButton(onClick = { overWarning = null; save(true) }) { Text("احفظ برضه") } },
+            dismissButton = { TextButton(onClick = { overWarning = null }) { Text("إلغاء") } },
         )
     }
 
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete this entry?") },
-            text = { Text("It will be removed and balances will update.") },
+            title = { Text("تمسح العملية دي؟") },
+            text = { Text("هتتمسح والأرصدة هتتحدّث.") },
             confirmButton = {
                 TextButton(onClick = {
                     val t = existing
                     confirmDelete = false
                     if (t != null) scope.launch { dao.deleteTxn(t); onDone() }
-                }) { Text("Delete", color = C.owed) }
+                }) { Text("امسح", color = C.owed) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("إلغاء") } },
         )
     }
 }
@@ -386,9 +386,9 @@ fun CategoryPicker(cats: List<com.moneytracker.app.data.Category>, selected: Lon
         val subs = cats.filter { it.parentId == selMain && selMain != 0L }
         if (subs.isNotEmpty()) {
             val main = byId[selMain]
-            Text("${main?.name ?: ""}: pick one (optional)", fontSize = 12.sp, color = C.grey)
+            Text("${main?.name ?: ""}: اختار واحد (اختياري)", fontSize = 12.sp, color = C.grey)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = selected == selMain, onClick = { onPick(selMain) }, label = { Text("All ${main?.name ?: ""}") })
+                FilterChip(selected = selected == selMain, onClick = { onPick(selMain) }, label = { Text("كل ${main?.name ?: ""}") })
                 subs.forEach { sc ->
                     FilterChip(
                         selected = selected == sc.id, onClick = { onPick(sc.id) },

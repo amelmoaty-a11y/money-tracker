@@ -30,7 +30,7 @@ class VoiceParserTest {
     @Test fun noAccountSaid() = assertNull(p("75 bakery").accountId)
     @Test fun words() = assertEquals(25000L, p("two hundred fifty spinneys").amount)
     @Test fun spokenCategory() {
-        val d = p("400 fuel cash")
+        val d = p("400 بنزين وعربية cash")
         assertEquals("بنزين وعربية", d.categoryName); assertEquals(40000L, d.amount)
     }
     @Test fun commaAmount() = assertEquals(120000L, p("1,200 IKEA visa").amount)

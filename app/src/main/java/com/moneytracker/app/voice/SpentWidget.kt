@@ -14,7 +14,7 @@ import com.moneytracker.app.ui.egp
 import com.moneytracker.app.ui.startOfToday
 import java.util.concurrent.Executors
 
-/** Home-screen widget: "Spent today" and a mic button. */
+/** Home-screen widget: "صرفت النهارده" and a mic button. */
 class SpentWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = refresh(context)
 
@@ -32,7 +32,7 @@ class SpentWidget : AppWidgetProvider() {
                     if (ids.isEmpty()) return@runCatching
                     val spent = AppDatabase.get(app).dao().spentSinceBlocking(startOfToday())
                     val views = RemoteViews(app.packageName, R.layout.widget)
-                    views.setTextViewText(R.id.widget_label, "Spent today · " + com.moneytracker.app.data.Settings.currency(app))
+                    views.setTextViewText(R.id.widget_label, "صرفت النهارده · " + com.moneytracker.app.data.Settings.currency(app))
                     views.setTextViewText(R.id.widget_amount, com.moneytracker.app.ui.money(spent))
                     val open = PendingIntent.getActivity(
                         app, 1, Intent(app, MainActivity::class.java),

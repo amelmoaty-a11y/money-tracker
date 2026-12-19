@@ -22,8 +22,8 @@ fun BudgetsTab(dao: MoneyDao, onEdit: (Long) -> Unit) {
     var view by rememberSaveable { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = view == 0, onClick = { view = 0 }, label = { Text("Budgets") })
-            FilterChip(selected = view == 1, onClick = { view = 1 }, label = { Text("Insights") })
+            FilterChip(selected = view == 0, onClick = { view = 0 }, label = { Text("الميزانية") })
+            FilterChip(selected = view == 1, onClick = { view = 1 }, label = { Text("التقارير") })
         }
         Column(Modifier.fillMaxWidth().weight(1f)) {
             if (view == 0) BudgetsScreen(dao, onEdit) else InsightsScreen(dao)

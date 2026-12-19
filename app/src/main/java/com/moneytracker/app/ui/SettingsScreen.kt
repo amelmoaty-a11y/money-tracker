@@ -43,18 +43,18 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsScreen(onCategories: () -> Unit, onHome: () -> Unit, onFeatures: () -> Unit, onSms: () -> Unit, onTutorial: () -> Unit, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        TopBar("Settings", onBack)
+        TopBar("الإعدادات", onBack)
         Column(Modifier.padding(horizontal = 16.dp)) {
             Card {
-                SettingRow("⚙️", C.grey, "Features", "Turn parts of the app on or off, currency, voice language", onFeatures)
+                SettingRow("⚙️", C.grey, "المميزات", "شغّل أو اقفل أجزاء من البرنامج، العملة، لغة الصوت", onFeatures)
                 HorizontalDivider(color = C.line)
-                SettingRow("✉️", C.owed, "Bank SMS", "Teach the app your bank's messages", onSms)
+                SettingRow("✉️", C.owed, "رسايل البنك", "علّم البرنامج رسايل بنك تاني", onSms)
                 HorizontalDivider(color = C.line)
-                SettingRow("🏷️", C.teal, "Categories", "Colours, icons and subcategories", onCategories)
+                SettingRow("🏷️", C.teal, "الأنواع", "الألوان والأيقونات والأنواع الفرعية", onCategories)
                 HorizontalDivider(color = C.line)
-                SettingRow("🏠", C.income, "Customize Home", "Order and size of sections, order of accounts", onHome)
+                SettingRow("🏠", C.income, "ترتيب الرئيسية", "ترتيب وحجم الأجزاء، وترتيب الحسابات", onHome)
                 HorizontalDivider(color = C.line)
-                SettingRow("🎓", C.amber, "How the app works", "See the tutorial again", onTutorial)
+                SettingRow("🎓", C.amber, "البرنامج بيشتغل إزاي", "شوف الشرح تاني", onTutorial)
             }
         }
     }
@@ -76,48 +76,48 @@ fun FeaturesScreen(onChanged: () -> Unit, onBack: () -> Unit) {
     var dups by remember { mutableStateOf(S.duplicateCheck(context)) }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar("Features", onBack)
+        TopBar("المميزات", onBack)
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Card {
-                SectionTitle("Money")
+                SectionTitle("الفلوس")
                 androidx.compose.material3.OutlinedTextField(
                     currency, { currency = it.take(6); S.setCurrency(context, currency); onChanged() },
-                    label = { Text("Currency, e.g. EGP, USD, €") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    label = { Text("العملة، مثلاً: ج.م") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 androidx.compose.material3.OutlinedTextField(
                     payday, { v ->
                         payday = v.filter { it.isDigit() }.take(2)
                         payday.toIntOrNull()?.takeIf { it in 1..31 }?.let { S.setPayday(context, it) }
                     },
-                    label = { Text("Payday (day of the month, 1 to 31)") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    label = { Text("يوم القبض (يوم في الشهر من ١ لـ ٣١)") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
                 )
-                Text("Budgets and the monthly numbers start on your payday.", fontSize = 12.sp, color = C.grey)
+                Text("الميزانية وأرقام الشهر بتبدأ من يوم القبض.", fontSize = 12.sp, color = C.grey)
             }
             Card {
-                SectionTitle("Voice")
-                Toggle("Add spending by voice", "Tap the mic and say e.g. \"250 groceries cash\". Off = the mic opens the typing form.", voice) { voice = it; S.setVoiceEnabled(context, it); onChanged() }
-                Text("Voice language", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = C.grey, modifier = Modifier.padding(top = 6.dp))
+                SectionTitle("الصوت")
+                Toggle("تسجيل المصاريف بالصوت", "دوس على المايك وقول مثلاً \"٣٠ فطار كاش\". لو مقفول المايك بيفتح فورم الكتابة.", voice) { voice = it; S.setVoiceEnabled(context, it); onChanged() }
+                Text("لغة الصوت", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = C.grey, modifier = Modifier.padding(top = 6.dp))
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("" to "Phone's language", "en-US" to "English", "ar-EG" to "Arabic (Egypt)", "ar-SA" to "Arabic (Gulf)").forEach { (code, label) ->
+                    listOf("" to "لغة الموبايل", "en-US" to "إنجليزي", "ar-EG" to "عربي (مصري)", "ar-SA" to "عربي (خليجي)").forEach { (code, label) ->
                         FilterChip(selected = lang == code, onClick = { lang = code; S.setVoiceLanguage(context, code) }, label = { Text(label) })
                     }
                 }
             }
             Card {
-                SectionTitle("Bank SMS and checks")
-                Toggle("Read bank SMS", "Only the senders you taught. Codes (OTP) are always ignored.", sms) { sms = it; S.setSmsEnabled(context, it); onChanged() }
+                SectionTitle("رسايل البنك والمراجعة")
+                Toggle("اقرا رسايل البنك", "الأهلي وCIB والأهلي الكويتي واللي علّمته. أكواد التأكيد بيتجاهلها.", sms) { sms = it; S.setSmsEnabled(context, it); onChanged() }
                 HorizontalDivider(color = C.line)
-                Toggle("Balance warnings", "Warn when an account differs from the bank's last SMS balance.", balance) { balance = it; S.setBalanceCheck(context, it); onChanged() }
+                Toggle("تنبيه الرصيد", "نبّهني لما رصيد حساب يختلف عن آخر رسالة من البنك.", balance) { balance = it; S.setBalanceCheck(context, it); onChanged() }
                 HorizontalDivider(color = C.line)
-                Toggle("Duplicate check", "Ask when a purchase you added also came by SMS.", dups) { dups = it; S.setDuplicateCheck(context, it); onChanged() }
+                Toggle("مراجعة التكرار", "اسألني لما مصروف سجّلته يجي كمان في رسالة بنك.", dups) { dups = it; S.setDuplicateCheck(context, it); onChanged() }
             }
             Card {
-                SectionTitle("Budgets")
-                Toggle("Budgets and Insights tab", "Monthly limits per category, charts and tips.", budgets) { budgets = it; S.setBudgetsEnabled(context, it); onChanged() }
+                SectionTitle("الميزانية")
+                Toggle("الميزانية والتقارير", "حد شهري لكل نوع، ورسوم ونصايح.", budgets) { budgets = it; S.setBudgetsEnabled(context, it); onChanged() }
             }
         }
     }
@@ -150,7 +150,7 @@ private fun SettingRow(icon: String, color: androidx.compose.ui.graphics.Color, 
 @Composable
 private fun TopBar(title: String, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع") }
         Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = C.text)
     }
 }
@@ -165,14 +165,14 @@ fun HomeSettingsScreen(dao: MoneyDao, onBack: () -> Unit) {
     fun save(l: List<HomeLayout.Section>) { layout = l; HomeLayout.set(context, l) }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar("Customize Home", onBack)
+        TopBar("ترتيب الرئيسية", onBack)
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Card {
-                SectionTitle("Sections")
-                Text("Use the arrows to move a section. Pick its size, or hide it.", fontSize = 12.sp, color = C.grey)
+                SectionTitle("الأجزاء")
+                Text("استخدم الأسهم تحرّك الجزء، واختار حجمه أو اخفيه.", fontSize = 12.sp, color = C.grey)
                 layout.forEachIndexed { i, sec ->
                     HorizontalDivider(color = C.line, modifier = Modifier.padding(top = 6.dp))
                     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -183,7 +183,7 @@ fun HomeSettingsScreen(dao: MoneyDao, onBack: () -> Unit) {
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(HomeLayout.LARGE to "Big", HomeLayout.SMALL to "Small", HomeLayout.HIDDEN to "Hidden").forEach { (size, label) ->
+                        listOf(HomeLayout.LARGE to "كبير", HomeLayout.SMALL to "صغير", HomeLayout.HIDDEN to "مخفي").forEach { (size, label) ->
                             FilterChip(
                                 selected = sec.size == size,
                                 onClick = { save(layout.map { if (it.key == sec.key) it.copy(size = size) else it }) },
@@ -194,8 +194,8 @@ fun HomeSettingsScreen(dao: MoneyDao, onBack: () -> Unit) {
                 }
             }
             Card {
-                SectionTitle("Accounts order")
-                Text("The order used on Home, Accounts and when adding spending.", fontSize = 12.sp, color = C.grey)
+                SectionTitle("ترتيب الحسابات")
+                Text("الترتيب اللي بيظهر في الرئيسية والحسابات ولما تسجّل مصروف.", fontSize = 12.sp, color = C.grey)
                 accounts.forEachIndexed { i, a ->
                     HorizontalDivider(color = C.line, modifier = Modifier.padding(top = 6.dp))
                     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -222,8 +222,8 @@ fun HomeSettingsScreen(dao: MoneyDao, onBack: () -> Unit) {
 
 @Composable
 private fun UpDown(canUp: Boolean, canDown: Boolean, onUp: () -> Unit, onDown: () -> Unit) {
-    IconButton(onClick = onUp, enabled = canUp) { Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Move up") }
-    IconButton(onClick = onDown, enabled = canDown) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Move down") }
+    IconButton(onClick = onUp, enabled = canUp) { Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "لفوق") }
+    IconButton(onClick = onDown, enabled = canDown) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "لتحت") }
 }
 
 private fun <T> List<T>.swap(a: Int, b: Int): List<T> = toMutableList().also { val t = it[a]; it[a] = it[b]; it[b] = t }

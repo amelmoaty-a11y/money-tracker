@@ -79,32 +79,32 @@ fun EditBudgetScreen(dao: MoneyDao, id: Long, onOpenTxn: (Long) -> Unit, onSpend
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
-            Text(if (id == 0L) "New budget" else "Budget", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = C.text, modifier = Modifier.weight(1f))
-            if (id != 0L) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, contentDescription = "Delete budget", tint = C.owed) }
+            IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع") }
+            Text(if (id == 0L) "ميزانية جديدة" else "ميزانية", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = C.text, modifier = Modifier.weight(1f))
+            if (id != 0L) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, contentDescription = "امسح الميزانية", tint = C.owed) }
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Name, e.g. Groceries or Gift for Mama") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("الاسم، مثلاً: سوبر ماركت أو هدية ماما") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(
                 value = amount, onValueChange = { v -> amount = v.filter { it.isDigit() || it == '.' } },
-                label = { Text("Monthly limit (${Currency.symbol})") }, singleLine = true,
+                label = { Text("الحد الشهري (${Currency.symbol})") }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
             )
-            Text("Count these categories automatically (optional)", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = C.grey)
+            Text("احسب الأنواع دي لوحدها (اختياري)", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = C.grey)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 cats.filter { it.parentId == null }.forEach { c ->
                     FilterChip(selected = c.id in picked, onClick = { picked = if (c.id in picked) picked - c.id else picked + c.id }, label = { Text(c.name) })
                 }
             }
-            Text("You can also count any spending against this budget from Activity: open it and pick this budget.", fontSize = 12.sp, color = C.grey)
+            Text("تقدر كمان تحسب أي مصروف على الميزانية دي من العمليات: افتحه واختار الميزانية.", fontSize = 12.sp, color = C.grey)
 
             existing?.let { b ->
                 Card {
-                    SectionTitle("This month")
-                    Text("${money(spent)} of ${money(b.amount)}", fontSize = 13.sp, color = C.grey, modifier = Modifier.padding(bottom = 6.dp))
+                    SectionTitle("الشهر ده")
+                    Text("${money(spent)} من ${money(b.amount)}", fontSize = 13.sp, color = C.grey, modifier = Modifier.padding(bottom = 6.dp))
                     BudgetBar(spent, b.amount)
                     if (b.amount - spent > 0) {
                         OutlinedButton(
@@ -114,7 +114,7 @@ fun EditBudgetScreen(dao: MoneyDao, id: Long, onOpenTxn: (Long) -> Unit, onSpend
                                 onSpendAll()
                             },
                             modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                        ) { Text("Spend the rest at once (${money(b.amount - spent)})") }
+                        ) { Text("اصرف الباقي مرة واحدة (${money(b.amount - spent)})") }
                     }
                     val accMap = accounts.associateBy { it.id }
                     val catMap = allCats.associateBy { it.id }
@@ -137,21 +137,21 @@ fun EditBudgetScreen(dao: MoneyDao, id: Long, onOpenTxn: (Long) -> Unit, onSpend
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(containerColor = C.teal),
             modifier = Modifier.fillMaxWidth().padding(16.dp).height(54.dp),
-        ) { Text(if (canSave) "Save" else "Enter a name and limit", fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+        ) { Text(if (canSave) "حفظ" else "اكتب الاسم والحد", fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
     }
 
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete this budget?") },
-            text = { Text("Your spending stays. It just won't be counted against this budget.") },
+            title = { Text("تمسح الميزانية دي؟") },
+            text = { Text("مصاريفك هتفضل، بس مش هتتحسب على الميزانية دي.") },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
                     existing?.let { b -> scope.launch { dao.unlinkBudget(b.id); dao.deleteBudget(b); onDone() } }
-                }) { Text("Delete", color = C.owed) }
+                }) { Text("امسح", color = C.owed) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("إلغاء") } },
         )
     }
 }

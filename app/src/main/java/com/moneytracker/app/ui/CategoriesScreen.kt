@@ -72,11 +72,11 @@ fun CategoriesScreen(dao: MoneyDao, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
-            Text("Categories", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = C.text)
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع") }
+            Text("الأنواع", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = C.text)
         }
         Text(
-            "Tap a category to see its subcategories. Spending in a subcategory counts under its main category in budgets and charts.",
+            "دوس على أي نوع تشوف الأنواع الفرعية بتاعته. المصروف في نوع فرعي بيتحسب تحت النوع الرئيسي في الميزانية والرسوم.",
             fontSize = 12.sp, color = C.grey, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
         LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -93,11 +93,11 @@ fun CategoriesScreen(dao: MoneyDao, onBack: () -> Unit) {
                         Column(Modifier.weight(1f)) {
                             Text(c.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = C.text)
                             Text(
-                                if (subs.isEmpty()) "No subcategories" else subs.joinToString(", ") { it.name },
+                                if (subs.isEmpty()) "مفيش أنواع فرعية" else subs.joinToString(", ") { it.name },
                                 fontSize = 12.sp, color = C.grey, maxLines = 1,
                             )
                         }
-                        IconButton(onClick = { editing = CatEdit(c, null) }) { Icon(Icons.Filled.Edit, contentDescription = "Change ${c.name}", tint = C.grey) }
+                        IconButton(onClick = { editing = CatEdit(c, null) }) { Icon(Icons.Filled.Edit, contentDescription = "غيّر ${c.name}", tint = C.grey) }
                         Icon(if (isOpen) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = C.grey)
                     }
                     if (isOpen) {
@@ -107,17 +107,17 @@ fun CategoriesScreen(dao: MoneyDao, onBack: () -> Unit) {
                                 CategoryIcon(s, size = 30.dp)
                                 Spacer(Modifier.width(10.dp))
                                 Text(s.name, fontSize = 14.sp, color = C.text, modifier = Modifier.weight(1f))
-                                IconButton(onClick = { editing = CatEdit(s, c) }) { Icon(Icons.Filled.Edit, contentDescription = "Change ${s.name}", tint = C.grey) }
-                                IconButton(onClick = { removing = s }) { Icon(Icons.Filled.Delete, contentDescription = "Remove ${s.name}", tint = C.owed) }
+                                IconButton(onClick = { editing = CatEdit(s, c) }) { Icon(Icons.Filled.Edit, contentDescription = "غيّر ${s.name}", tint = C.grey) }
+                                IconButton(onClick = { removing = s }) { Icon(Icons.Filled.Delete, contentDescription = "شيل ${s.name}", tint = C.owed) }
                             }
                         }
                         HorizontalDivider(color = C.line)
                         Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                             TextButton(onClick = { editing = CatEdit(null, c) }) {
                                 Icon(Icons.Filled.Add, contentDescription = null, tint = C.teal)
-                                Text(" Add subcategory", color = C.teal)
+                                Text(" إضافة نوع فرعي", color = C.teal)
                             }
-                            TextButton(onClick = { removing = c }) { Text("Remove category", color = C.owed) }
+                            TextButton(onClick = { removing = c }) { Text("شيل النوع", color = C.owed) }
                         }
                     }
                 }
@@ -130,7 +130,7 @@ fun CategoriesScreen(dao: MoneyDao, onBack: () -> Unit) {
             modifier = Modifier.fillMaxWidth().padding(16.dp).height(54.dp),
         ) {
             Icon(Icons.Filled.Add, contentDescription = null)
-            Text("  Add category", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text("  إضافة نوع", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 
@@ -139,9 +139,9 @@ fun CategoriesScreen(dao: MoneyDao, onBack: () -> Unit) {
         val isSub = e.parent != null
         CategoryDialog(
             title = when {
-                ex != null -> "Change ${ex.name}"
-                isSub -> "New subcategory of ${e.parent!!.name}"
-                else -> "New category"
+                ex != null -> "غيّر ${ex.name}"
+                isSub -> "نوع فرعي جديد تحت ${e.parent!!.name}"
+                else -> "نوع جديد"
             },
             initialName = ex?.name ?: "",
             initialIcon = ex?.icon?.ifBlank { null } ?: e.parent?.icon ?: "🏷️",
@@ -170,20 +170,20 @@ fun CategoriesScreen(dao: MoneyDao, onBack: () -> Unit) {
         val hasSubs = c.parentId == null && subsOf[c.id].orEmpty().isNotEmpty()
         AlertDialog(
             onDismissRequest = { removing = null },
-            title = { Text("Remove ${c.name}?") },
+            title = { Text("تشيل ${c.name}؟") },
             text = {
                 Text(
-                    "Past spending keeps this category. It just won't be offered for new spending." +
-                        if (hasSubs) " Its subcategories are removed too." else "",
+                    "المصاريف القديمة هتفضل بالنوع ده، بس مش هيظهر للمصاريف الجديدة." +
+                        if (hasSubs) " والأنواع الفرعية بتاعته هتتشال كمان." else "",
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
                     removing = null
                     scope.launch { dao.archiveCategory(c.id) }
-                }) { Text("Remove", color = C.owed) }
+                }) { Text("شيل", color = C.owed) }
             },
-            dismissButton = { TextButton(onClick = { removing = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text("إلغاء") } },
         )
     }
 }
@@ -212,10 +212,10 @@ private fun CategoryDialog(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconTile(icon, Color(color.toInt()), size = 48.dp)
                     Spacer(Modifier.width(12.dp))
-                    OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text("Name") })
+                    OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, label = { Text("الاسم") })
                 }
                 if (pickColor) {
-                    Text("Colour", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = C.grey)
+                    Text("اللون", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = C.grey)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         CategoryLook.PALETTE.forEach { p ->
                             val sel = p == color
@@ -227,7 +227,7 @@ private fun CategoryDialog(
                         }
                     }
                 }
-                Text("Icon", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = C.grey)
+                Text("الأيقونة", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = C.grey)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     CategoryLook.ICONS.forEach { i ->
                         val sel = i == icon
@@ -242,8 +242,8 @@ private fun CategoryDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = name.isNotBlank(), onClick = { onResult(CatResult(name.trim(), icon, color)) }) { Text("Save") }
+            TextButton(enabled = name.isNotBlank(), onClick = { onResult(CatResult(name.trim(), icon, color)) }) { Text("حفظ") }
         },
-        dismissButton = { TextButton(onClick = { onResult(null) }) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = { onResult(null) }) { Text("إلغاء") } },
     )
 }

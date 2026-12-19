@@ -5,14 +5,14 @@ import kotlin.math.abs
 /**
  * The same purchase can arrive twice: once said or typed by you, once by bank SMS.
  * When they look the same (same account, same amount, within 2 days) your entry goes to
- * "To check" and you choose: Merge (keep one) or Keep both. Until then both count.
+ * "محتاج مراجعة" and you choose: Merge (keep one) or Keep both. Until then both count.
  *
  * Txn.dupOf on your entry: > 0 = the bank entry it may duplicate (waiting for you),
- * < 0 = you chose "Keep both" for that bank entry (never asked again), null = nothing.
+ * < 0 = you chose "سيبهم الاتنين" for that bank entry (never asked again), null = nothing.
  */
 object Duplicates {
     const val WINDOW = 2 * 24 * 60 * 60 * 1000L
-    const val REASON = "Possible duplicate: a bank message shows the same spending. Merge them?"
+    const val REASON = "ممكن يكون متكرر: فيه رسالة بنك بنفس المصروف. ادمجهم؟"
 
     private fun isFee(t: Txn) = t.smsRef?.endsWith("#fee") == true
 
@@ -78,7 +78,7 @@ object Duplicates {
         dao.updateTxn(user.copy(dupOf = user.dupOf?.let { -abs(it) }, review = null))
     }
 
-    private fun line(t: Txn) = "Possible duplicate " + com.moneytracker.app.ui.egp(t.amount)
+    private fun line(t: Txn) = "ممكن يكون متكرر " + com.moneytracker.app.ui.egp(t.amount)
 }
 
 /** Remember which category a shop belongs to, for next time. */

@@ -35,7 +35,7 @@ import com.moneytracker.app.data.MoneyDao
 import com.moneytracker.app.data.TxnKind
 import kotlinx.coroutines.launch
 
-/** Bank messages the app wasn't sure about. Tap one to fix it, or "Looks right" to accept it. */
+/** Bank messages the app wasn't sure about. Tap one to fix it, or "تمام كده" to accept it. */
 @Composable
 fun ToCheckScreen(dao: MoneyDao, onOpenTxn: (Long) -> Unit, onBack: () -> Unit) {
     val items by remember { dao.toCheck() }.collectAsState(initial = emptyList())
@@ -49,15 +49,15 @@ fun ToCheckScreen(dao: MoneyDao, onOpenTxn: (Long) -> Unit, onBack: () -> Unit) 
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
-            Text("To check", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = C.text)
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع") }
+            Text("محتاج مراجعة", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = C.text)
         }
         LazyColumn(
             Modifier.weight(1f),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (items.isEmpty()) item { Card { Text("All clear. Nothing to check.", fontSize = 14.sp, color = C.grey, modifier = Modifier.padding(vertical = 8.dp)) } }
+            if (items.isEmpty()) item { Card { Text("كله تمام. مفيش حاجة محتاجة مراجعة.", fontSize = 14.sp, color = C.grey, modifier = Modifier.padding(vertical = 8.dp)) } }
             items(items, key = { it.id }) { t ->
                 Card(Modifier.clickable { onOpenTxn(t.id) }) {
                     Text(
@@ -67,14 +67,14 @@ fun ToCheckScreen(dao: MoneyDao, onOpenTxn: (Long) -> Unit, onBack: () -> Unit) 
                     )
                     val bank = t.dupOf?.takeIf { it > 0 }?.let { byId[it] }
                     if (bank != null) {
-                        Text("You added", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = C.grey)
+                        Text("إنت سجّلت", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = C.grey)
                         TxnRow(t, accMap, catMap, showDivider = false) { onOpenTxn(t.id) }
-                        Text("Bank message", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = C.grey)
+                        Text("رسالة البنك", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = C.grey)
                         TxnRow(bank, accMap, catMap, showDivider = false) { onOpenTxn(bank.id) }
-                        Text("Merge keeps the bank's amount and time with your category and note.", fontSize = 12.sp, color = C.grey)
+                        Text("الدمج بياخد مبلغ ووقت البنك مع النوع والملاحظة بتوعك.", fontSize = 12.sp, color = C.grey)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                            TextButton(onClick = { scope.launch { Duplicates.keepBoth(dao, t) } }) { Text("Keep both") }
-                            TextButton(onClick = { scope.launch { Duplicates.merge(dao, t) } }) { Text("Merge") }
+                            TextButton(onClick = { scope.launch { Duplicates.keepBoth(dao, t) } }) { Text("سيبهم الاتنين") }
+                            TextButton(onClick = { scope.launch { Duplicates.merge(dao, t) } }) { Text("ادمجهم") }
                         }
                     } else {
                         TxnRow(t, accMap, catMap, showDivider = false) { onOpenTxn(t.id) }
@@ -82,9 +82,9 @@ fun ToCheckScreen(dao: MoneyDao, onOpenTxn: (Long) -> Unit, onBack: () -> Unit) 
                             Text(it, fontSize = 12.sp, color = C.grey, maxLines = 3, overflow = TextOverflow.Ellipsis)
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                            TextButton(onClick = { onOpenTxn(t.id) }) { Text("Fix") }
+                            TextButton(onClick = { onOpenTxn(t.id) }) { Text("صلّح") }
                             if (t.amount > 0 && (t.kind != TxnKind.EXPENSE || t.categoryId != null)) {
-                                TextButton(onClick = { scope.launch { dao.updateTxn(t.copy(review = null)) } }) { Text("Looks right") }
+                                TextButton(onClick = { scope.launch { dao.updateTxn(t.copy(review = null)) } }) { Text("تمام كده") }
                             }
                         }
                     }

@@ -102,9 +102,9 @@ fun TxnRow(
     onClick: () -> Unit,
 ) {
     val title = when (t.kind) {
-        TxnKind.EXPENSE -> com.moneytracker.app.data.categoryLabel(t.categoryId, categories) ?: "Spending"
-        TxnKind.INCOME -> "Income"
-        else -> "Transfer"
+        TxnKind.EXPENSE -> com.moneytracker.app.data.categoryLabel(t.categoryId, categories) ?: "مصروف"
+        TxnKind.INCOME -> "دخل"
+        else -> "تحويل"
     }
     val acc = if (t.kind == TxnKind.TRANSFER) {
         (accounts[t.accountId]?.name ?: "?") + " → " + (accounts[t.toAccountId]?.name ?: "?")
@@ -130,7 +130,7 @@ fun TxnRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = C.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     if (t.review != null) {
-                        Text("  To check", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = C.amberText)
+                        Text("  محتاج مراجعة", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = C.amberText)
                     }
                 }
                 Text(sub, fontSize = 12.sp, color = C.grey, maxLines = 1, overflow = TextOverflow.Ellipsis)

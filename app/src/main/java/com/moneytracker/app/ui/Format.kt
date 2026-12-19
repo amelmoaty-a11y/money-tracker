@@ -43,8 +43,8 @@ fun startOfMonth(): Long = LocalDate.now().withDayOfMonth(1).atStartOfDay(zone).
 fun dayLabel(d: LocalDate): String {
     val today = LocalDate.now()
     return when (d) {
-        today -> "Today"
-        today.minusDays(1) -> "Yesterday"
+        today -> "النهارده"
+        today.minusDays(1) -> "امبارح"
         else -> d.format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH))
     }
 }

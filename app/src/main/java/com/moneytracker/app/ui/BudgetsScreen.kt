@@ -83,7 +83,7 @@ fun BudgetsScreen(dao: MoneyDao, onEdit: (Long) -> Unit) {
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            ScreenTitle("Budgets", "${month.start.format(DAY_FMT)} – ${month.end.format(DAY_FMT)} · resets on payday")
+            ScreenTitle("الميزانية", "${month.start.format(DAY_FMT)} – ${month.end.format(DAY_FMT)} · بتبدأ من جديد يوم القبض")
         }
         if (payday == 0) {
             item {
@@ -91,31 +91,31 @@ fun BudgetsScreen(dao: MoneyDao, onEdit: (Long) -> Unit) {
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.amberBg).clickable { askPayday = true }.padding(14.dp),
                 ) {
                     Column {
-                        Text("Set your payday", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = C.amberText)
-                        Text("Your budget month starts on the day your salary arrives. Tap to set it.", fontSize = 13.sp, color = C.amberText)
+                        Text("حدد يوم القبض", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = C.amberText)
+                        Text("شهر الميزانية بيبدأ يوم ما المرتب بينزل. دوس تحدده.", fontSize = 13.sp, color = C.amberText)
                     }
                 }
             }
         }
         item {
             Card {
-                SumRow("Income this month", money(income), C.income)
-                SumRow("Budgeted", "− " + money(planned), C.text)
+                SumRow("الدخل الشهر ده", money(income), C.income)
+                SumRow("المخطط", "− " + money(planned), C.text)
                 androidx.compose.material3.HorizontalDivider(color = C.line, modifier = Modifier.padding(vertical = 6.dp))
-                SumRow(if (left >= 0) "Left unplanned" else "Budgets are more than income by", money(kotlin.math.abs(left)), if (left >= 0) C.teal else Color(0xFFDC2626), bold = true)
+                SumRow(if (left >= 0) "باقي من غير تخطيط" else "الميزانية أكتر من الدخل بـ", money(kotlin.math.abs(left)), if (left >= 0) C.teal else Color(0xFFDC2626), bold = true)
                 if (planned > 0) {
-                    Text("Spent ${money(totalSpent)} of ${money(planned)} budgeted", fontSize = 12.sp, color = C.grey, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+                    Text("صرفت ${money(totalSpent)} من ${money(planned)}", fontSize = 12.sp, color = C.grey, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
                     BudgetBar(totalSpent, planned)
                 }
                 Text(
-                    "Payday: " + (if (payday == 0) "not set" else "day $payday") + " · change",
+                    "يوم القبض: " + (if (payday == 0) "مش متحدد" else "يوم $payday") + " · غيّر",
                     fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = C.teal,
                     modifier = Modifier.padding(top = 10.dp).clickable { askPayday = true },
                 )
             }
         }
         if (budgets.isEmpty()) {
-            item { Card { Text("No budgets yet. Add one for each spending goal, e.g. Groceries 4,000.", fontSize = 14.sp, color = C.grey, modifier = Modifier.padding(vertical = 8.dp)) } }
+            item { Card { Text("مفيش ميزانيات لسه. ضيف واحدة لكل هدف، مثلاً: سوبر ماركت ٤٠٠٠.", fontSize = 14.sp, color = C.grey, modifier = Modifier.padding(vertical = 8.dp)) } }
         }
         items(budgets, key = { it.id }) { b -> BudgetCard(b, spent[b.id] ?: 0L) { onEdit(b.id) } }
         item {
@@ -126,7 +126,7 @@ fun BudgetsScreen(dao: MoneyDao, onEdit: (Long) -> Unit) {
                 modifier = Modifier.fillMaxWidth().height(54.dp),
             ) {
                 Icon(Icons.Filled.Add, contentDescription = null)
-                Text("  Add budget", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("  إضافة ميزانية", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -135,13 +135,13 @@ fun BudgetsScreen(dao: MoneyDao, onEdit: (Long) -> Unit) {
         var text by remember { mutableStateOf(if (payday == 0) "" else payday.toString()) }
         AlertDialog(
             onDismissRequest = { askPayday = false },
-            title = { Text("Payday") },
+            title = { Text("يوم القبض") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Which day of the month does your salary usually arrive?", fontSize = 14.sp)
+                    Text("المرتب بينزل عادةً يوم كام في الشهر؟", fontSize = 14.sp)
                     OutlinedTextField(
                         value = text, onValueChange = { v -> text = v.filter { it.isDigit() }.take(2) },
-                        label = { Text("Day (1–31)") }, singleLine = true,
+                        label = { Text("اليوم (١–٣١)") }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     )
                 }
@@ -149,9 +149,9 @@ fun BudgetsScreen(dao: MoneyDao, onEdit: (Long) -> Unit) {
             confirmButton = {
                 TextButton(enabled = text.toIntOrNull() in 1..31, onClick = {
                     val d = text.toInt(); Settings.setPayday(context, d); payday = d; askPayday = false
-                }) { Text("Save") }
+                }) { Text("حفظ") }
             },
-            dismissButton = { TextButton(onClick = { askPayday = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { askPayday = false }) { Text("إلغاء") } },
         )
     }
 }
@@ -173,10 +173,10 @@ fun BudgetCard(b: Budget, spent: Long, onClick: () -> Unit) {
             Text(b.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = C.text, modifier = Modifier.weight(1f))
             Text("$pct%", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = budgetColor(spent, b.amount))
         }
-        Text("${money(spent)} of ${money(b.amount)}", fontSize = 13.sp, color = C.grey, modifier = Modifier.padding(bottom = 6.dp))
+        Text("${money(spent)} من ${money(b.amount)}", fontSize = 13.sp, color = C.grey, modifier = Modifier.padding(bottom = 6.dp))
         BudgetBar(spent, b.amount)
         Text(
-            if (left >= 0) "${money(left)} left" else "Over by ${money(-left)}",
+            if (left >= 0) "باقي ${money(left)}" else "زايد ${money(-left)}",
             fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = budgetColor(spent, b.amount), modifier = Modifier.padding(top = 6.dp),
         )
     }

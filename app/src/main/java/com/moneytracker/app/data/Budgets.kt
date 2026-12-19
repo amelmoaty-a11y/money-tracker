@@ -108,8 +108,8 @@ object BudgetMath {
         val after = before + newTxn.amount
         val pct = after * 100 / b.amount
         return when {
-            after > b.amount -> "${b.name} goes over budget by ${com.moneytracker.app.ui.egp(after - b.amount)} (${pct}%)."
-            pct >= 80 && before * 100 / b.amount < 80 -> "${b.name} reaches ${pct}% of its budget."
+            after > b.amount -> "${b.name} هتعدّي الميزانية بـ ${com.moneytracker.app.ui.egp(after - b.amount)} (${pct}%)."
+            pct >= 80 && before * 100 / b.amount < 80 -> "${b.name} وصلت ${pct}% من ميزانيتها."
             else -> null
         }
     }

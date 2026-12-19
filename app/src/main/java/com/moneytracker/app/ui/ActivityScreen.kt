@@ -31,9 +31,9 @@ fun ActivityScreen(dao: MoneyDao, onOpenTxn: (Long) -> Unit) {
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item { ScreenTitle("Activity", "Tap any line to change or delete it") }
+        item { ScreenTitle("العمليات", "دوس على أي سطر تغيّره أو تمسحه") }
         if (txns.isEmpty()) {
-            item { Card { Text("Nothing recorded yet.", fontSize = 14.sp, color = C.grey, modifier = Modifier.padding(vertical = 8.dp)) } }
+            item { Card { Text("مفيش حاجة متسجلة لسه.", fontSize = 14.sp, color = C.grey, modifier = Modifier.padding(vertical = 8.dp)) } }
         }
         byDay.forEach { (day, list) ->
             item(key = day.toString()) {
@@ -41,7 +41,7 @@ fun ActivityScreen(dao: MoneyDao, onOpenTxn: (Long) -> Unit) {
                 Card {
                     androidx.compose.foundation.layout.Row {
                         Text(dayLabel(day), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = C.text, modifier = Modifier.weight(1f))
-                        if (spent > 0) Text("Spent " + money(spent), fontSize = 13.sp, color = C.grey)
+                        if (spent > 0) Text("صرفت " + money(spent), fontSize = 13.sp, color = C.grey)
                     }
                     list.forEachIndexed { i, t ->
                         TxnRow(t, accMap, catMap, showDivider = i < list.lastIndex) { onOpenTxn(t.id) }

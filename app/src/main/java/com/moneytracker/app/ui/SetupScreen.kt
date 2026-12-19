@@ -78,7 +78,7 @@ fun SetupScreen(dao: MoneyDao, tutorialOnly: Boolean, onFinish: (teachSms: Boole
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.weight(1f))
             if (page < TUTORIAL_PAGES) TextButton(onClick = { if (tutorialOnly) finish(false) else page = TUTORIAL_PAGES }) {
-                Text(if (tutorialOnly) "Close" else "Skip tutorial")
+                Text(if (tutorialOnly) "اقفل" else "تخطّي الشرح")
             }
         }
         Column(
@@ -87,21 +87,21 @@ fun SetupScreen(dao: MoneyDao, tutorialOnly: Boolean, onFinish: (teachSms: Boole
         ) {
             when (page) {
                 0 -> TutorialPage(
-                    "🧾", "Welcome to Money Tracker",
-                    "Know where your money goes, without typing much.\n\nEverything stays on this phone. The app has no internet access, no account and no ads.",
+                    "🧾", "أهلاً بيك في مصاريفي",
+                    "اعرف فلوسك بتروح فين من غير كتابة كتير.\n\nكل حاجة بتفضل على الموبايل ده. البرنامج مش بيستخدم الإنترنت ومفيهوش إعلانات.",
                 )
                 1 -> TutorialPage(
-                    "🎤", "Add spending in seconds",
-                    "Tap the mic at the bottom and say the amount, the shop and the account, for example \"250 groceries cash\". Check it and save.\n\nLong-press the mic to type instead. Add the Money Tracker widget to your home screen to do it without opening the app.",
+                    "🎤", "سجّل مصروف في ثواني",
+                    "دوس على المايك اللي تحت وقول المبلغ والحاجة والحساب، مثلاً \"٣٠ فطار كاش\". راجعه واحفظ.\n\nدوس مطوّل على المايك عشان تكتب بدل الكلام. وتقدر تحط ويدجت مصاريفي على الشاشة الرئيسية تسجّل من غير ما تفتح البرنامج.",
                 )
                 2 -> SmsTutorialPage()
                 3 -> TutorialPage(
-                    "✅", "To check",
-                    "When the app isn't sure, it puts the item in To check on Home: a new shop, a new kind of bank message, or the same purchase added twice.\n\nPick a category for a new shop once and the app remembers it. For a new kind of bank message, tap \"Teach this message\".",
+                    "✅", "محتاج مراجعة",
+                    "لما البرنامج مش متأكد، بيحط العملية في "محتاج مراجعة" في الرئيسية: محل جديد، أو تحويل لحد، أو نفس المصروف متسجل مرتين.\n\nاختار نوع المحل الجديد مرة واحدة والبرنامج هيفتكره.",
                 )
                 4 -> TutorialPage(
-                    "📊", "Budgets and insights",
-                    "Set a monthly limit for any category. You get a warning at 80% and at 100%. Charts show where your money went.\n\nDon't need something? Turn any feature off in Settings › Features.",
+                    "📊", "الميزانية والتقارير",
+                    "حط حد شهري لأي نوع، وهيجيلك تنبيه عند ٨٠٪ و١٠٠٪. والرسوم بتوريك فلوسك راحت فين.\n\nمش محتاج حاجة؟ اقفلها من الإعدادات › المميزات.",
                 )
                 5 -> MoneyPage()
                 6 -> AccountsPage(dao, accounts)
@@ -116,18 +116,18 @@ fun SetupScreen(dao: MoneyDao, tutorialOnly: Boolean, onFinish: (teachSms: Boole
             }
         }
         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (page > 0) OutlinedButton(onClick = { page-- }, modifier = Modifier.weight(1f)) { Text("Back") }
+            if (page > 0) OutlinedButton(onClick = { page-- }, modifier = Modifier.weight(1f)) { Text("رجوع") }
             val last = page == total - 1
             when {
-                last && tutorialOnly -> Button(onClick = { finish(false) }, modifier = Modifier.weight(1f)) { Text("Done") }
+                last && tutorialOnly -> Button(onClick = { finish(false) }, modifier = Modifier.weight(1f)) { Text("تمام") }
                 last -> {
-                    OutlinedButton(onClick = { finish(false) }, modifier = Modifier.weight(1f)) { Text("Later") }
-                    Button(onClick = { finish(true) }, modifier = Modifier.weight(1f)) { Text("Teach now") }
+                    OutlinedButton(onClick = { finish(false) }, modifier = Modifier.weight(1f)) { Text("بعدين") }
+                    Button(onClick = { finish(true) }, modifier = Modifier.weight(1f)) { Text("علّمه دلوقتي") }
                 }
                 else -> Button(
                     enabled = page != 6 || accounts.isNotEmpty(),
                     onClick = { page++ }, modifier = Modifier.weight(1f),
-                ) { Text(if (page == 6 && accounts.isEmpty()) "Add an account first" else "Next") }
+                ) { Text(if (page == 6 && accounts.isEmpty()) "ضيف حساب الأول" else "التالي") }
             }
         }
     }
@@ -147,10 +147,10 @@ private fun TutorialPage(icon: String, title: String, text: String) {
 private fun SmsTutorialPage() {
     Spacer(Modifier.height(8.dp))
     Text("✉️", fontSize = 56.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-    Text("Teach it your bank SMS", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = C.text, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-    Text("Every bank writes its messages differently, so you show the app one example of each kind. After that it reads them by itself.", fontSize = 15.sp, color = C.grey, lineHeight = 21.sp)
+    Text("علّمه رسايل البنك", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = C.text, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+    Text("كل بنك بيكتب رسايله بشكل مختلف، فبتوري البرنامج مثال واحد من كل نوع، وبعدها بيقراهم لوحده.", fontSize = 15.sp, color = C.grey, lineHeight = 21.sp)
     Card {
-        Text("Example: tap the words like this", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = C.grey)
+        Text("مثال: دوس على الكلمات كده", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = C.grey)
         Spacer(Modifier.height(6.dp))
         val green = Color(0xFF16A34A); val blue = Color(0xFF2563EB); val purple = Color(0xFF9333EA); val orange = Color(0xFFF97316)
         val example: List<Pair<String, Color?>> = listOf(
@@ -166,19 +166,19 @@ private fun SmsTutorialPage() {
             }
         }
         Spacer(Modifier.height(8.dp))
-        Legend(green, "Amount (needed)")
-        Legend(blue, "Shop or person")
-        Legend(purple, "Balance after (if shown)")
-        Legend(orange, "A word that changes each time (e.g. a branch or a name)")
+        Legend(green, "المبلغ (لازم)")
+        Legend(blue, "المحل أو الشخص")
+        Legend(purple, "الرصيد بعدها (لو مكتوب)")
+        Legend(orange, "كلمة بتتغير كل مرة (زي فرع أو اسم)")
     }
     Steps(
-        "Settings › Bank SMS › Teach a new message.",
-        "Pick your bank's name, then one message, e.g. a card purchase.",
-        "Tap the coloured words as above.",
-        "Say what it means (spending, money in, a move between your accounts) and which account. Save.",
-        "Do the same once for each kind of message: purchases, money in, transfers.",
+        "الإعدادات › رسايل البنك › علّم رسالة جديدة.",
+        "اختار اسم البنك، وبعدين رسالة واحدة، زي شراء بالكارت.",
+        "دوس على الكلمات بالألوان زي ما فوق.",
+        "قول معناها (مصروف، فلوس داخلة، تحويل بين حساباتك) وأنهي حساب. واحفظ.",
+        "اعمل كده مرة لكل نوع رسالة: شراء، فلوس داخلة، تحويلات.",
     )
-    Text("Codes (OTP) are always ignored and never saved. Only the senders you teach are read.", fontSize = 13.sp, color = C.teal, fontWeight = FontWeight.SemiBold)
+    Text("أكواد التأكيد دايماً بيتجاهلها ومش بيحفظها.", fontSize = 13.sp, color = C.teal, fontWeight = FontWeight.SemiBold)
 }
 
 @Composable
@@ -213,17 +213,17 @@ private fun MoneyPage() {
     val context = LocalContext.current
     var currency by remember { mutableStateOf(Settings.currency(context)) }
     var payday by remember { mutableStateOf(Settings.payday(context).takeIf { it > 0 }?.toString() ?: "") }
-    SetupTitle("Your money", "You can change these later in Settings › Features.")
+    SetupTitle("فلوسك", "تقدر تغيّر ده بعدين من الإعدادات › المميزات.")
     OutlinedTextField(
         currency, { currency = it.take(6); Settings.setCurrency(context, currency) },
-        label = { Text("Currency, e.g. EGP, USD, SAR, €") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+        label = { Text("العملة، مثلاً: ج.م") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
     )
     OutlinedTextField(
         payday, { v -> payday = v.filter { it.isDigit() }.take(2); payday.toIntOrNull()?.takeIf { it in 1..31 }?.let { Settings.setPayday(context, it) } },
-        label = { Text("Payday: day of the month your salary comes (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+        label = { Text("يوم القبض: اليوم اللي المرتب بينزل فيه (اختياري)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
     )
-    Text("Your budget month starts on payday. Leave it empty to use the 1st.", fontSize = 13.sp, color = C.grey)
+    Text("شهر الميزانية بيبدأ يوم القبض. سيبه فاضي عشان يبدأ يوم ١.", fontSize = 13.sp, color = C.grey)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -233,9 +233,9 @@ private fun AccountsPage(dao: MoneyDao, accounts: List<Account>) {
     val bal = balances(accounts, txns)
     var adding by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Account?>(null) }
-    SetupTitle("Your accounts", "Add each place your money is: bank accounts, credit cards, cash, wallet apps. Type what each has today.")
+    SetupTitle("حساباتك", "ضيف كل مكان فيه فلوسك: بنوك، كروت، كاش، محافظ. واكتب في كل واحد كام النهارده.")
     Card {
-        if (accounts.isEmpty()) Text("None yet.", fontSize = 14.sp, color = C.grey, modifier = Modifier.padding(vertical = 6.dp))
+        if (accounts.isEmpty()) Text("مفيش لسه.", fontSize = 14.sp, color = C.grey, modifier = Modifier.padding(vertical = 6.dp))
         accounts.forEachIndexed { i, a ->
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { editing = a }, verticalAlignment = Alignment.CenterVertically) {
                 IconTile(accountIcon(a.kind), accountColor(a.kind), size = 32.dp)
@@ -246,7 +246,7 @@ private fun AccountsPage(dao: MoneyDao, accounts: List<Account>) {
             if (i < accounts.lastIndex) HorizontalDivider(color = C.line)
         }
     }
-    Button(onClick = { adding = true }, modifier = Modifier.fillMaxWidth()) { Text("+ Add account") }
+    Button(onClick = { adding = true }, modifier = Modifier.fillMaxWidth()) { Text("+ إضافة حساب") }
     if (adding) AccountDialog(dao, null, 0L, null) { adding = false }
     editing?.let { a -> AccountDialog(dao, a, bal[a.id] ?: 0L, null) { editing = null } }
 }
@@ -257,7 +257,7 @@ private fun CategoriesPage(dao: MoneyDao) {
     val scope = rememberCoroutineScope()
     var newName by remember { mutableStateOf("") }
     val mains = all.filter { it.parentId == null }.sortedWith(compareBy({ it.sortOrder }, { it.name }))
-    SetupTitle("Your categories", "Untick the ones you don't need, and add your own. Later you can change icons, colours and subcategories in Settings › Categories.")
+    SetupTitle("الأنواع بتاعتك", "شيل العلامة من اللي مش محتاجه وضيف بتاعك. بعدين تقدر تغيّر الأيقونات والألوان من الإعدادات › الأنواع.")
     Card {
         mains.forEachIndexed { i, c ->
             Row(Modifier.fillMaxWidth().clickable { scope.launch { toggle(dao, all, c) } }, verticalAlignment = Alignment.CenterVertically) {
@@ -269,14 +269,14 @@ private fun CategoriesPage(dao: MoneyDao) {
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(newName, { newName = it }, label = { Text("New category") }, singleLine = true, modifier = Modifier.weight(1f))
+        OutlinedTextField(newName, { newName = it }, label = { Text("نوع جديد") }, singleLine = true, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(8.dp))
         Button(enabled = newName.isNotBlank(), onClick = {
             val n = newName.trim(); newName = ""
             scope.launch {
                 dao.insertCategory(Category(name = n, sortOrder = dao.maxCategoryOrder() + 1, color = CategoryLook.nextColor(all.map { it.color }), icon = "🏷️"))
             }
-        }) { Text("Add") }
+        }) { Text("إضافة") }
     }
 }
 
@@ -288,8 +288,8 @@ private suspend fun toggle(dao: MoneyDao, all: List<Category>, c: Category) {
 
 @Composable
 private fun SmsSetupPage() {
-    SetupTitle("Bank SMS", "Want the app to read your bank's messages by itself?")
-    Text("You show it one message from your bank and tap the amount and the shop. It takes about a minute for each kind of message.", fontSize = 15.sp, color = C.text, lineHeight = 21.sp)
-    Text("No problem if your bank doesn't send SMS: add spending by voice or by typing.", fontSize = 14.sp, color = C.grey)
-    Text("You can always do this later in Settings › Bank SMS.", fontSize = 14.sp, color = C.grey)
+    SetupTitle("رسايل البنك", "عايز البرنامج يقرا رسايل البنك لوحده؟")
+    Text("بتوريه رسالة من البنك وتدوس على المبلغ والمحل. بتاخد حوالي دقيقة لكل نوع.", fontSize = 15.sp, color = C.text, lineHeight = 21.sp)
+    Text("لو البنك مش بيبعت رسايل مفيش مشكلة: سجّل بالصوت أو بالكتابة.", fontSize = 14.sp, color = C.grey)
+    Text("تقدر تعمل ده بعدين من الإعدادات › رسايل البنك.", fontSize = 14.sp, color = C.grey)
 }
