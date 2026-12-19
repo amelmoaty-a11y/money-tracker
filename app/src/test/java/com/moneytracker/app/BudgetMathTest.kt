@@ -44,7 +44,7 @@ class BudgetMathTest {
         val txns = listOf(Txn(id = 1, kind = TxnKind.EXPENSE, amount = 90000, accountId = 1, categoryId = 1, time = t))
         val new = Txn(id = 0, kind = TxnKind.EXPENSE, amount = 20000, accountId = 1, categoryId = 1, time = t)
         val w = BudgetMath.warning(new, null, listOf(groceries), txns, month)
-        assertNotNull(w); assertTrue(w!!.contains("over budget"))
+        assertNotNull(w); assertTrue(w!!.contains("هتعدّي الميزانية"))
     }
     @Test fun warnsAt80() {
         val new = Txn(id = 0, kind = TxnKind.EXPENSE, amount = 85000, accountId = 1, categoryId = 1, time = t)

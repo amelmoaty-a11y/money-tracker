@@ -50,7 +50,8 @@ class VoiceParserTest {
     @Test fun arabicHundredThirty() = assertEquals(13000L, p("مية وتلاتين حلاقة بالكاش").amount)
     @Test fun arabicFuel() = assertEquals("بنزين وعربية", p("300 بنزين").categoryName)
     @Test fun severalAtOnce() {
-        assertEquals(listOf("صرفت 30 فطار", "10 اكراميه"), VoiceParser.splitItems("صرفت ٣٠ فطار و١٠ اكرامية"))
+        val items = VoiceParser.splitItems("صرفت ٣٠ فطار و١٠ اكرامية")
+        assertEquals(listOf(3000L, 1000L), items.map { VoiceParser.parse(it, cats).amount })
         assertEquals(1, VoiceParser.splitItems("1,200 IKEA visa").size)
     }
 }

@@ -263,6 +263,17 @@ fun App(dao: MoneyDao, smsOn: Boolean, onEnableSms: () -> Unit, voiceRequest: In
             composable("tocheck") { ToCheckScreen(dao, openTxn) { nav.popBackStack() } }
             composable("settings") {
                 com.moneytracker.app.ui.SettingsScreen(
+                    onRecharge = { nav.navigate("recharge") },
+                    onOldSms = {
+                        if (!com.moneytracker.app.sms.SmsScanner.hasPermission(context)) onEnableSms()
+                        else if (!com.moneytracker.app.sms.HistoryImport.running) {
+                            Toast.makeText(context, "بقرا رسايل البنوك القديمة…", Toast.LENGTH_SHORT).show()
+                            scope.launch {
+                                val n = kotlinx.coroutines.withContext(Dispatchers.IO) { com.moneytracker.app.sms.importHistory(context.applicationContext) }
+                                Toast.makeText(context, "اتضاف $n عملية جديدة ✓", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    },
                     onCategories = { nav.navigate("categories") },
                     onHome = { nav.navigate("homesettings") },
                     onFeatures = { nav.navigate("features") },
@@ -273,6 +284,7 @@ fun App(dao: MoneyDao, smsOn: Boolean, onEnableSms: () -> Unit, voiceRequest: In
             }
             composable("homesettings") { com.moneytracker.app.ui.HomeSettingsScreen(dao) { nav.popBackStack() } }
             composable("categories") { CategoriesScreen(dao) { nav.popBackStack() } }
+            composable("recharge") { com.moneytracker.app.ui.RechargeScreen(dao, openTxn) { nav.popBackStack() } }
             composable("edit/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { e ->
                 EditTxnScreen(dao, e.arguments?.getLong("id") ?: 0L, onTeach = { tid -> nav.navigate("teach/$tid") }) { nav.popBackStack() }
             }

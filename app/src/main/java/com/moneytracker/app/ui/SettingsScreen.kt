@@ -41,11 +41,15 @@ import kotlinx.coroutines.launch
 
 /** Settings: features, bank SMS, categories, and how Home looks. */
 @Composable
-fun SettingsScreen(onCategories: () -> Unit, onHome: () -> Unit, onFeatures: () -> Unit, onSms: () -> Unit, onTutorial: () -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(onRecharge: () -> Unit, onOldSms: () -> Unit, onCategories: () -> Unit, onHome: () -> Unit, onFeatures: () -> Unit, onSms: () -> Unit, onTutorial: () -> Unit, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         TopBar("الإعدادات", onBack)
         Column(Modifier.padding(horizontal = 16.dp)) {
             Card {
+                SettingRow("📱", C.teal, "شحن الموبايل", "سجّل شحن كاش وشوف صرفت كام على الشحن", onRecharge)
+                HorizontalDivider(color = C.line)
+                SettingRow("📥", C.income, "اقرا رسايل البنوك القديمة", "يدوّر على أي رسالة قديمة ما اتسجلتش ويضيفها", onOldSms)
+                HorizontalDivider(color = C.line)
                 SettingRow("⚙️", C.grey, "المميزات", "شغّل أو اقفل أجزاء من البرنامج، العملة، لغة الصوت", onFeatures)
                 HorizontalDivider(color = C.line)
                 SettingRow("✉️", C.owed, "رسايل البنك", "علّم البرنامج رسايل بنك تاني", onSms)
