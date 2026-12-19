@@ -88,8 +88,22 @@ object VoiceParser {
      */
     fun splitItems(heard: String): List<String> {
         val t = ArabicVoice.numbersToDigits(ArabicVoice.normalize(westernDigits(heard.trim())))
-        return t.split(Regex("\\s*،\\s*|,\\s+|\\s*\\+\\s*|\\s+و\\s*(?=\\d)|\\s+and\\s+(?=\\d)"))
-            .map { it.trim() }.filter { NUMBER.containsMatchIn(it) }
+        val out = mutableListOf<String>()
+        for (chunk in t.split(Regex("\\s*،\\s*|,\\s+|\\s*\\+\\s*|\\s+and\\s+(?=\\d)"))) {
+            // A new number after a word starts a new item: "30 فطار 10 اكراميه" -> two items.
+            var cur = mutableListOf<String>()
+            var hasNumber = false
+            var prevWord = false
+            for (tok in chunk.trim().split(Regex("\\s+")).filter { it.isNotBlank() }) {
+                val isNum = NUMBER.matches(tok)
+                if (isNum && hasNumber && prevWord) { out += cur.joinToString(" "); cur = mutableListOf(); hasNumber = false }
+                cur += tok
+                if (isNum) hasNumber = true
+                prevWord = !isNum && tok !in setOf("و", "جنيه", "جنيها", "جنيهات", "ج")
+            }
+            if (cur.isNotEmpty()) out += cur.joinToString(" ")
+        }
+        return out.map { it.trim().removePrefix("و ").trim() }.filter { NUMBER.containsMatchIn(it) }
     }
 
     /** Voice typing gives up to 5 guesses: use the first one that has an amount. */
