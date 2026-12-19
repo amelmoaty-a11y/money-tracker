@@ -170,8 +170,19 @@ fun App(dao: MoneyDao, smsOn: Boolean, onEnableSms: () -> Unit, voiceRequest: In
     val start = remember { if (S.setupDone(context)) "home" else "setup" }
 
     // Voice: Google voice typing turns speech into text; everything after that happens on the phone.
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val speech = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         val guesses = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS).orEmpty()
+        // Several spendings in one sentence ("30 فطار و10 اكرامية"): save them all at once.
+        val heard = guesses.firstOrNull { it.isNotBlank() }
+        val items = if (res.resultCode == Activity.RESULT_OK && heard != null) VoiceParser.splitItems(heard) else emptyList()
+        if (items.size > 1) {
+            scope.launch {
+                val line = kotlinx.coroutines.withContext(Dispatchers.IO) { com.moneytracker.app.voice.QuickSave.save(dao, heard!!, items) }
+                Toast.makeText(context, if (line != null) "اتسجّل ✓ $line" else "ما فهمتش المبالغ. جرّب تاني.", Toast.LENGTH_LONG).show()
+            }
+            return@rememberLauncherForActivityResult
+        }
         val draft = if (res.resultCode == Activity.RESULT_OK) VoiceParser.parseBest(guesses, cats.map { it.name }, accounts) else null
         if (draft != null) {
             VoiceInbox.draft = draft

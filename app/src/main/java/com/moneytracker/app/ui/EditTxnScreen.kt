@@ -123,10 +123,10 @@ fun EditTxnScreen(dao: MoneyDao, id: Long, onTeach: (Long) -> Unit = {}, onDone:
             runCatching { focus.requestFocus() }
         }
     }
-    // New spending starts on your first account (change the order in Settings > Customize Home).
+    // New spending you add yourself starts on cash (bank spending comes by SMS), else on your first account.
     LaunchedEffect(accounts) {
         if (id == 0L && accountId == 0L && accounts.isNotEmpty()) {
-            accountId = accounts.first().id
+            accountId = (accounts.firstOrNull { it.note == "cash" } ?: accounts.first()).id
         }
     }
 

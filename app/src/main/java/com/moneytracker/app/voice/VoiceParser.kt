@@ -82,6 +82,16 @@ object VoiceParser {
         return out.joinToString(" ")
     }
 
+    /**
+     * "صرفت 30 فطار و10 اكرامية" -> ["صرفت 30 فطار", "10 اكرامية"]: several spendings said at once.
+     * Split on "و" before a number, on "،" and on ", ". One item = a list of one.
+     */
+    fun splitItems(heard: String): List<String> {
+        val t = ArabicVoice.numbersToDigits(ArabicVoice.normalize(westernDigits(heard.trim())))
+        return t.split(Regex("\\s*،\\s*|,\\s+|\\s*\\+\\s*|\\s+و\\s*(?=\\d)|\\s+and\\s+(?=\\d)"))
+            .map { it.trim() }.filter { NUMBER.containsMatchIn(it) }
+    }
+
     /** Voice typing gives up to 5 guesses: use the first one that has an amount. */
     fun parseBest(guesses: List<String>, categoryNames: List<String>, accounts: List<Account> = emptyList()): VoiceDraft? {
         val drafts = guesses.filter { it.isNotBlank() }.map { parse(it, categoryNames, accounts) }
